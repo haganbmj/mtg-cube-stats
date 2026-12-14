@@ -42,20 +42,9 @@
                         </div>
                     </div>
 
-                    <div v-if="(activeCard.games ?? []).length > 0" style="margin-top: 12px; text-align: center;">
-                        <div class="tag-list flex gap-2 justify-center">
-                            <el-tag
-                                v-for="game in (activeCard.games ?? [])"
-                                :key="game"
-                                size="small"
-                                type="info"
-                                :class="{ 'custom-color-tag': getGameTagColor(game) }"
-                                :color="getGameTagColor(game)"
-                                disable-transitions
-                            >
-                                {{ game }}
-                            </el-tag>
-                        </div>
+                    <div v-if="activeCard.typeLine || activeCard.power != null" class="card-type-row">
+                        <span class="card-type-line">{{ activeCard.typeLine }}</span>
+                        <span v-if="activeCard.power != null" class="card-pt">{{ activeCard.power }} / {{ activeCard.toughness }}</span>
                     </div>
 
                     <div
@@ -63,134 +52,104 @@
                         class="oracle-text"
                         v-html="renderManaSymbols(activeCard.oracleText)"
                     />
+
+                    <div v-if="activeCard.oracleTextWordCountMinusParen != null" class="word-count">
+                        {{ activeCard.oracleTextWordCountMinusParen }} words
+                        <template v-if="activeCard.oracleTextWordCount != null">({{ activeCard.oracleTextWordCount }} incl. reminder)</template>
+                    </div>
+
+                    <div v-if="(activeCard.games ?? []).length > 0 || flagTags.length > 0" class="tag-list card-flag-tags">
+                        <el-tag
+                            v-for="game in (activeCard.games ?? [])"
+                            :key="game"
+                            size="small"
+                            type="info"
+                            :class="{ 'custom-color-tag': getGameTagColor(game) }"
+                            :color="getGameTagColor(game)"
+                            disable-transitions
+                        >
+                            {{ game }}
+                        </el-tag>
+                        <el-tag
+                            v-for="flag in flagTags"
+                            :key="flag"
+                            size="small"
+                            type="primary"
+                            effect="plain"
+                            disable-transitions
+                        >
+                            {{ flag }}
+                        </el-tag>
+                    </div>
                 </el-col>
 
                 <!-- Card Details Column -->
                 <el-col :span="16" :xs="24" :sm="14" :md="16">
-                    <el-row :gutter="16" class="card-descriptions-grid">
-                        <el-col :span="12" :xs="24">
-                            <el-descriptions title="Core" :column="1" :label-width="150" :border="true" size="default">
-                                <el-descriptions-item label="Colors">
-                                    <template v-if="(activeCard.effectiveColors ?? []).length > 0">
-                                        <i
-                                            v-for="color in activeCard.effectiveColors"
-                                            :key="color"
-                                            :class="'ms ms-' + color.toLowerCase() + ' ms-cost'"
-                                            style="margin-right: 4px;"
-                                        ></i>
-                                    </template>
-                                    <span v-else>&mdash;</span>
-                                </el-descriptions-item>
-                                <el-descriptions-item label="Mana Value">{{ activeCard.cmc ?? 'N/A' }}</el-descriptions-item>
-                                <el-descriptions-item v-if="activeCard.power != null" label="P / T">{{ activeCard.power }} / {{ activeCard.toughness }}</el-descriptions-item>
-                                <el-descriptions-item label="Type Line">{{ activeCard.typeLine ?? 'N/A' }}</el-descriptions-item>
-                                <el-descriptions-item label="Layout">{{ capitalizeFirstLetter(activeCard.layout ?? '') }}</el-descriptions-item>
-                            </el-descriptions>
-                        </el-col>
+                    <div class="stat-strip">
+                        <div v-for="stat in statStrip" :key="stat.label" class="stat-cell">
+                            <div class="stat-label">{{ stat.label }}</div>
+                            <div class="stat-value">{{ stat.value }}</div>
+                        </div>
+                    </div>
 
-                        <el-col :span="12" :xs="24">
-                            <el-descriptions title="Print Info" :column="1" :label-width="150" :border="true" size="default">
-                                <el-descriptions-item label="Set">
-                                    <SetSymbol
-                                        v-if="activeCard.setCode"
-                                        :setCode="activeCard.setCode"
-                                        :setName="activeCard.setName"
-                                        class="set-symbol-inline"
-                                    />{{ activeCard.setCode?.toUpperCase() }}<template v-if="activeCard.setName"> &mdash; {{ activeCard.setName }}</template>
-                                </el-descriptions-item>
-                                <el-descriptions-item label="Set Type">{{ activeCard.setType ?? 'N/A' }}</el-descriptions-item>
-                                <el-descriptions-item label="Release Date">{{ activeCard.releaseDate ?? 'N/A' }}</el-descriptions-item>
-                                <el-descriptions-item label="Original Rarity">
-                                    <el-tag
-                                        v-if="activeCard.rarity"
-                                        size="small"
-                                        type="info"
-                                        :class="{ 'custom-color-tag': getRarityColor(activeCard.rarity) }"
-                                        :color="getRarityColor(activeCard.rarity)"
-                                        disable-transitions
-                                    >{{ capitalizeFirstLetter(activeCard.rarity) }}</el-tag>
-                                    <span v-else>N/A</span>
-                                </el-descriptions-item>
-                                <el-descriptions-item label="Min Rarity">
-                                    <el-tag
-                                        v-if="activeCard.minRarity"
-                                        size="small"
-                                        type="info"
-                                        :class="{ 'custom-color-tag': getRarityColor(activeCard.minRarity) }"
-                                        :color="getRarityColor(activeCard.minRarity)"
-                                        disable-transitions
-                                    >{{ capitalizeFirstLetter(activeCard.minRarity) }}</el-tag>
-                                    <span v-else>N/A</span>
-                                </el-descriptions-item>
-                            </el-descriptions>
-                        </el-col>
+                    <el-descriptions :column="1" :label-width="130" :border="true" size="small" class="detail-section">
+                        <el-descriptions-item label="Set">
+                            <SetSymbol
+                                v-if="activeCard.setCode"
+                                :setCode="activeCard.setCode"
+                                :setName="activeCard.setName"
+                                class="set-symbol-inline"
+                            />{{ activeCard.setCode?.toUpperCase() }}<template v-if="activeCard.setName"> &mdash; {{ activeCard.setName }}</template>
+                        </el-descriptions-item>
+                        <el-descriptions-item label="Release Date">{{ activeCard.releaseDate ?? '—' }}</el-descriptions-item>
+                        <el-descriptions-item label="Rarity">
+                            <el-tag
+                                v-if="activeCard.rarity"
+                                size="small"
+                                type="info"
+                                :class="{ 'custom-color-tag': getRarityColor(activeCard.rarity) }"
+                                :color="getRarityColor(activeCard.rarity)"
+                                disable-transitions
+                            >{{ capitalizeFirstLetter(activeCard.rarity) }}</el-tag>
+                            <span v-else>&mdash;</span>
+                            <span v-if="activeCard.minRarity && activeCard.minRarity !== activeCard.rarity" class="cell-secondary min-rarity">
+                                (min
+                                <el-tag
+                                    size="small"
+                                    type="info"
+                                    :class="{ 'custom-color-tag': getRarityColor(activeCard.minRarity) }"
+                                    :color="getRarityColor(activeCard.minRarity)"
+                                    disable-transitions
+                                >{{ capitalizeFirstLetter(activeCard.minRarity) }}</el-tag>)
+                            </span>
+                        </el-descriptions-item>
+                    </el-descriptions>
 
-                        <el-col :span="12" :xs="24">
-                            <el-descriptions title="CubeCobra Stats" :column="1" :label-width="150" :border="true" size="default">
-                                <el-descriptions-item label="Cube Count">{{ activeCard.cubeCount }}</el-descriptions-item>
-                                <el-descriptions-item label="Total Count">{{ activeCard.count }}</el-descriptions-item>
-                                <el-descriptions-item label="Elo">{{ activeCard.elo != null ? activeCard.elo.toFixed(0) : 'N/A' }}</el-descriptions-item>
-                                <el-descriptions-item label="Popularity">{{ activeCard.popularity != null ? activeCard.popularity.toFixed(2) + ' %' : 'N/A' }}</el-descriptions-item>
-                            </el-descriptions>
-                        </el-col>
+                    <div v-if="frequencyDataReady && inclusionRates.length > 0" class="detail-section inclusion-line">
+                        <span class="section-label">Global Inclusion</span>
+                        <span v-for="cat in inclusionRates" :key="cat.value" class="inclusion-item">
+                            <span class="cell-secondary">{{ cat.label }}</span>
+                            <strong>{{ cat.percent }}</strong>
+                            <span class="cell-secondary">({{ cat.counts }})</span>
+                        </span>
+                    </div>
 
-                        <el-col :span="12" :xs="24">
-                            <el-descriptions title="Characteristics" :column="1" :label-width="150" :border="true" size="default">
-                                <el-descriptions-item label="Universes Beyond">
-                                    <el-tag :type="activeCard.isUniversesBeyond ? 'success' : 'info'" size="small">{{ activeCard.isUniversesBeyond ? 'Yes' : 'No' }}</el-tag>
-                                </el-descriptions-item>
-                                <el-descriptions-item label="Supplemental">
-                                    <el-tag :type="activeCard.isSupplementalProduct ? 'success' : 'info'" size="small">{{ activeCard.isSupplementalProduct ? 'Yes' : 'No' }}</el-tag>
-                                </el-descriptions-item>
-                                <el-descriptions-item label="Makes Tokens">
-                                    <el-tag :type="activeCard.makesTokens ? 'success' : 'info'" size="small">{{ activeCard.makesTokens ? 'Yes' : 'No' }}</el-tag>
-                                </el-descriptions-item>
-                                <el-descriptions-item label="Word Count">
-                                    {{ activeCard.oracleTextWordCountMinusParen ?? 'N/A' }}
-                                    <span class="cell-secondary">({{ activeCard.oracleTextWordCount ?? 'N/A' }} incl. reminder)</span>
-                                </el-descriptions-item>
-                            </el-descriptions>
-                        </el-col>
-
-                        <el-col v-if="frequencyDataReady" :span="12" :xs="24">
-                            <el-descriptions title="Global Inclusion Rate" :column="1" :label-width="150" :border="true" size="default">
-                                <el-descriptions-item v-for="cat in globalRateCategories" :key="cat.value" :label="cat.label">
-                                    <template v-if="cat.cardCount != null && cat.cubeCount">
-                                        <span>{{ ((cat.cardCount / cat.cubeCount) * 100).toFixed(1) }}%</span>
-                                        <span class="cell-secondary"> ({{ cat.cardCount.toLocaleString() }} / {{ cat.cubeCount.toLocaleString() }})</span>
-                                    </template>
-                                    <span v-else>N/A</span>
-                                </el-descriptions-item>
-                            </el-descriptions>
-                        </el-col>
-
-                        <el-col :span="12" :xs="24">
-                            <el-descriptions title="Pricing" :column="1" :label-width="150" :border="true" size="default">
-                                <el-descriptions-item label="Min Price (USD)">{{ activeCard.minPriceUsd != null ? `$${formatPrice(activeCard.minPriceUsd)}` : 'N/A' }}</el-descriptions-item>
-                                <el-descriptions-item label="Min Price (Tix)">{{ activeCard.minPriceTix != null ? formatPrice(activeCard.minPriceTix) : 'N/A' }}</el-descriptions-item>
-                            </el-descriptions>
-                        </el-col>
-
-                        <el-col v-if="(activeCard.tags ?? []).length > 0" :span="24">
-                            <el-descriptions title="Tags" :border="false" size="default">
-                                <el-descriptions-item :span="3">
-                                    <div class="tag-list flex gap-2">
-                                        <el-tag
-                                            v-for="tag in (activeCard.tags ?? [])"
-                                            :key="tag"
-                                            size="small"
-                                            type="info"
-                                            :class="{ 'custom-color-tag': getTagColor(tag) }"
-                                            :color="getTagColor(tag)"
-                                            disable-transitions
-                                            style="cursor: pointer;"
-                                            @click="appendTagFilter(tag)"
-                                        >{{ tag }}</el-tag>
-                                    </div>
-                                </el-descriptions-item>
-                            </el-descriptions>
-                        </el-col>
-                    </el-row>
+                    <div v-if="(activeCard.tags ?? []).length > 0" class="detail-section">
+                        <div class="section-label">Tags</div>
+                        <div class="tag-list">
+                            <el-tag
+                                v-for="tag in (activeCard.tags ?? [])"
+                                :key="tag"
+                                size="small"
+                                type="info"
+                                :class="{ 'custom-color-tag': getTagColor(tag) }"
+                                :color="getTagColor(tag)"
+                                disable-transitions
+                                style="cursor: pointer;"
+                                @click="appendTagFilter(tag)"
+                            >{{ tag }}</el-tag>
+                        </div>
+                    </div>
                 </el-col>
             </el-row>
 
@@ -264,6 +223,7 @@ import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
 import { frequencyDataReady, resolveCardCount, resolveCubeCount, initFrequencyData } from '../util/CubeCobraFrequency';
 import { getCardStats, initCardStats } from '../util/CubeCobraCardStats';
+import { getCardFlagTags } from '../util/CardDetail';
 
 initFrequencyData();
 initCardStats();
@@ -344,7 +304,6 @@ const activeCard = computed(() => {
         ...cardData,
         oracleId: props.oracleId,
         setCode: cardData.setCode?.toUpperCase() ?? '',
-        effectiveColors: (cardData.colorIdentity?.length === 0) ? ['C'] : (cardData.colorIdentity ?? []),
         cubes: cubeKeys,
         cubeCount: cubeKeys.length,
         count: totalCount,
@@ -383,15 +342,36 @@ const GLOBAL_RATE_CATEGORIES = [
     { label: 'Pauper', value: 'broad:pauper' },
 ] as const;
 
-const globalRateCategories = computed(() => {
+const inclusionRates = computed(() => {
     if (!activeCard.value?.oracleId) return [];
     const oracleId = activeCard.value.oracleId;
-    return GLOBAL_RATE_CATEGORIES.map(cat => ({
-        label: cat.label,
-        value: cat.value,
-        cardCount: resolveCardCount(oracleId, cat.value),
-        cubeCount: resolveCubeCount(cat.value),
-    }));
+    return GLOBAL_RATE_CATEGORIES.flatMap(cat => {
+        const cardCount = resolveCardCount(oracleId, cat.value);
+        const cubeCount = resolveCubeCount(cat.value);
+        if (cardCount == null || !cubeCount) return [];
+        return [{
+            label: cat.label,
+            value: cat.value,
+            percent: `${((cardCount / cubeCount) * 100).toFixed(1)}%`,
+            counts: `${cardCount.toLocaleString()} / ${cubeCount.toLocaleString()}`,
+        }];
+    });
+});
+
+const flagTags = computed(() => activeCard.value ? getCardFlagTags(activeCard.value) : []);
+
+const statStrip = computed(() => {
+    const card = activeCard.value;
+    if (!card) return [];
+    const dash = '—';
+    return [
+        { label: 'Elo', value: card.elo != null ? card.elo.toFixed(0) : dash },
+        { label: 'Popularity', value: card.popularity != null ? `${card.popularity.toFixed(2)} %` : dash },
+        { label: 'Cubes', value: String(card.cubeCount) },
+        { label: 'Total Count', value: String(card.count) },
+        { label: 'Min USD', value: card.minPriceUsd != null ? `$${formatPrice(card.minPriceUsd)}` : dash },
+        { label: 'Min Tix', value: card.minPriceTix != null ? formatPrice(card.minPriceTix) : dash },
+    ];
 });
 
 const tagsMeta = [
@@ -437,12 +417,95 @@ const getGameTagColor = (game: string) => {
     font-weight: 600;
 }
 
-.card-descriptions-grid .el-col {
-    padding-bottom: 16px;
+.card-type-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.card-pt {
+    white-space: nowrap;
+}
+
+.word-count {
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: var(--el-text-color-secondary);
+}
+
+.card-flag-tags {
+    margin-top: 12px;
+}
+
+.tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.stat-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+}
+
+.stat-cell {
+    padding: 8px 10px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 4px;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    color: var(--el-text-color-secondary);
+}
+
+.stat-value {
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.detail-section {
+    margin-top: 16px;
+}
+
+.section-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--el-text-color-secondary);
+    margin-bottom: 6px;
+}
+
+.inclusion-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 16px;
+}
+
+.inclusion-line .section-label {
+    margin-bottom: 0;
+}
+
+.inclusion-item {
+    display: inline-flex;
+    gap: 4px;
+    align-items: baseline;
+}
+
+.min-rarity {
+    margin-left: 6px;
 }
 
 .oracle-text {
-    margin-top: 16px;
+    margin-top: 12px;
     font-size: 0.875rem;
     line-height: 1.6;
     white-space: pre-line;
