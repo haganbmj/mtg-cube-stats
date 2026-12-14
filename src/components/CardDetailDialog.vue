@@ -99,18 +99,20 @@
                         </el-tag>
                     </div>
 
-                    <div v-if="activeCard.typeLine || activeCard.power != null" class="card-type-row">
-                        <span class="card-type-line">{{ activeCard.typeLine }}</span>
-                        <span v-if="activeCard.power != null" class="card-pt">{{ activeCard.power }} / {{ activeCard.toughness }}</span>
+                    <div class="card-text-block">
+                        <div v-if="activeCard.typeLine || activeCard.power != null" class="card-type-row">
+                            <span class="card-type-line">{{ activeCard.typeLine }}</span>
+                            <span v-if="activeCard.power != null" class="card-pt">{{ activeCard.power }} / {{ activeCard.toughness }}</span>
+                        </div>
+
+                        <div
+                            v-if="activeCard.oracleText"
+                            class="oracle-text"
+                            v-html="renderManaSymbols(activeCard.oracleText)"
+                        />
+
+                        <div v-if="wordCountLabel" class="word-count">{{ wordCountLabel }}</div>
                     </div>
-
-                    <div
-                        v-if="activeCard.oracleText"
-                        class="oracle-text"
-                        v-html="renderManaSymbols(activeCard.oracleText)"
-                    />
-
-                    <div v-if="wordCountLabel" class="word-count">{{ wordCountLabel }}</div>
 
                     <div v-if="layoutTag" class="tag-list card-flag-tags">
                         <el-tag size="small" class="custom-color-tag" :color="LAYOUT_TAG_COLOR" disable-transitions>{{ layoutTag }}</el-tag>
@@ -444,6 +446,13 @@ const getGameTagColor = (game: string) => {
 .card-dialog-name {
     font-size: 1.25rem;
     font-weight: 600;
+}
+
+/* Matches Element Plus's xs breakpoint, where the dialog collapses to one column. */
+@media (max-width: 767px) {
+    .card-text-block {
+        display: none;
+    }
 }
 
 .card-meta-line {
