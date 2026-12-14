@@ -61,42 +61,50 @@
                         </div>
                     </div>
 
-                    <div class="card-meta-line inline-line">
-                        <span class="section-label">Rarity</span>
-                        <el-tag
-                            v-if="activeCard.rarity"
-                            size="small"
-                            type="info"
-                            :class="{ 'custom-color-tag': getRarityColor(activeCard.rarity) }"
-                            :color="getRarityColor(activeCard.rarity)"
-                            disable-transitions
-                        >{{ capitalizeFirstLetter(activeCard.rarity) }}</el-tag>
-                        <span v-else>&mdash;</span>
-                        <span v-if="activeCard.minRarity && activeCard.minRarity !== activeCard.rarity" class="cell-secondary min-rarity">
-                            min
+                    <div class="card-meta">
+                        <div class="inline-line">
+                            <span class="section-label">Rarity</span>
                             <el-tag
+                                v-if="activeCard.rarity"
                                 size="small"
                                 type="info"
-                                :class="{ 'custom-color-tag': getRarityColor(activeCard.minRarity) }"
-                                :color="getRarityColor(activeCard.minRarity)"
+                                :class="{ 'custom-color-tag': getRarityColor(activeCard.rarity) }"
+                                :color="getRarityColor(activeCard.rarity)"
                                 disable-transitions
-                            >{{ capitalizeFirstLetter(activeCard.minRarity) }}</el-tag>
-                        </span>
-                    </div>
+                            >{{ capitalizeFirstLetter(activeCard.rarity) }}</el-tag>
+                            <span v-else>&mdash;</span>
+                            <span v-if="activeCard.minRarity && activeCard.minRarity !== activeCard.rarity" class="cell-secondary min-rarity">
+                                min
+                                <el-tag
+                                    size="small"
+                                    type="info"
+                                    :class="{ 'custom-color-tag': getRarityColor(activeCard.minRarity) }"
+                                    :color="getRarityColor(activeCard.minRarity)"
+                                    disable-transitions
+                                >{{ capitalizeFirstLetter(activeCard.minRarity) }}</el-tag>
+                            </span>
+                        </div>
 
-                    <div v-if="(activeCard.games ?? []).length > 0" class="card-meta-line inline-line">
-                        <span class="section-label">Games</span>
-                        <el-tag
-                            v-for="game in (activeCard.games ?? [])"
-                            :key="game"
-                            size="small"
-                            type="info"
-                            :class="{ 'custom-color-tag': getGameTagColor(game) }"
-                            :color="getGameTagColor(game)"
-                            disable-transitions
-                        >
-                            {{ game }}
-                        </el-tag>
+                        <div v-if="(activeCard.games ?? []).length > 0" class="inline-line">
+                            <span class="section-label">Games</span>
+                            <el-tag
+                                v-for="game in (activeCard.games ?? [])"
+                                :key="game"
+                                size="small"
+                                type="info"
+                                :class="{ 'custom-color-tag': getGameTagColor(game) }"
+                                :color="getGameTagColor(game)"
+                                disable-transitions
+                            >
+                                {{ game }}
+                            </el-tag>
+                        </div>
+
+                        <div v-if="wordCountLabel" class="inline-line word-count-meta">
+                            <span class="section-label">Words</span>
+                            <span>{{ activeCard.oracleTextWordCountMinusParen }}</span>
+                            <span v-if="activeCard.oracleTextWordCount != null" class="cell-secondary">{{ activeCard.oracleTextWordCount }} incl. reminder</span>
+                        </div>
                     </div>
 
                     <div class="card-text-block">
@@ -453,10 +461,23 @@ const getGameTagColor = (game: string) => {
     .card-text-block {
         display: none;
     }
+
+    .tag-list.card-flag-tags {
+        margin: 0 0 16px;
+    }
 }
 
-.card-meta-line {
-    margin-top: 12px;
+@media (min-width: 768px) {
+    .inline-line.word-count-meta {
+        display: none;
+    }
+}
+
+.card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0 16px;
 }
 
 .card-type-row {
@@ -464,7 +485,6 @@ const getGameTagColor = (game: string) => {
     justify-content: space-between;
     align-items: baseline;
     gap: 8px;
-    margin-top: 12px;
     padding-bottom: 6px;
     border-bottom: 1px solid var(--el-border-color-lighter);
     font-size: 0.875rem;
