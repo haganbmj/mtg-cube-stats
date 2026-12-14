@@ -37,10 +37,12 @@ export interface CubeInclusionRow {
     owner?: string;
     size: number;
     lastModified?: string | number;
+    baseCubeId?: string;
+    snapshotDate?: number;
     status: InclusionStatus;
 }
 
-type InclusionCube = Pick<Cube, 'id' | 'name' | 'lastModified'> & { owner?: string; cards: unknown[] };
+type InclusionCube = Pick<Cube, 'id' | 'name' | 'lastModified' | 'baseCubeId' | 'snapshotDate'> & { owner?: string; cards: unknown[] };
 
 export const buildCubeInclusionRows = (
     cubes: Record<string, InclusionCube>,
@@ -60,6 +62,8 @@ export const buildCubeInclusionRows = (
                 owner: cube.owner,
                 size: cube.cards.length,
                 lastModified: cube.lastModified,
+                baseCubeId: cube.baseCubeId,
+                snapshotDate: cube.snapshotDate,
                 status,
             };
         })

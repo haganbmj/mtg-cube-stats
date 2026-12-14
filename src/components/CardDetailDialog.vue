@@ -15,11 +15,30 @@
                     target="_blank"
                     type="default"
                     underline="never"
-                    style="margin-left: 0.75rem; font-size: 0.875rem;"
                 >
                     <span class="card-dialog-name">{{ activeCard.name }}</span>
                     <el-icon class="el-icon--right"><Link /></el-icon>
                 </el-link>
+                <div class="card-dialog-subtitle">
+                    <span v-if="activeCard.setCode" class="card-set-info">
+                        <SetSymbol
+                            :setCode="activeCard.setCode"
+                            :setName="activeCard.setName"
+                            class="set-symbol-inline"
+                        />{{ activeCard.setCode.toUpperCase() }}<template v-if="activeCard.setName"> &mdash; {{ activeCard.setName }}</template>
+                    </span>
+                    <span v-if="activeCard.releaseDate">&middot; {{ activeCard.releaseDate }}</span>
+                    <el-tag
+                        v-for="flag in flagTags"
+                        :key="flag"
+                        size="small"
+                        type="primary"
+                        effect="plain"
+                        disable-transitions
+                    >
+                        {{ flag }}
+                    </el-tag>
+                </div>
             </div>
         </template>
 
@@ -55,28 +74,8 @@
 
                     <div v-if="wordCountLabel" class="word-count">{{ wordCountLabel }}</div>
 
-                    <div v-if="(activeCard.games ?? []).length > 0 || flagTags.length > 0" class="tag-list card-flag-tags">
-                        <el-tag
-                            v-for="game in (activeCard.games ?? [])"
-                            :key="game"
-                            size="small"
-                            type="info"
-                            :class="{ 'custom-color-tag': getGameTagColor(game) }"
-                            :color="getGameTagColor(game)"
-                            disable-transitions
-                        >
-                            {{ game }}
-                        </el-tag>
-                        <el-tag
-                            v-for="flag in flagTags"
-                            :key="flag"
-                            size="small"
-                            type="primary"
-                            effect="plain"
-                            disable-transitions
-                        >
-                            {{ flag }}
-                        </el-tag>
+                    <div v-if="layoutTag" class="tag-list card-flag-tags">
+                        <el-tag size="small" type="primary" effect="plain" disable-transitions>{{ layoutTag }}</el-tag>
                     </div>
                 </el-col>
 
@@ -89,40 +88,45 @@
                         </div>
                     </div>
 
-                    <el-descriptions :column="1" :label-width="130" :border="true" size="small" class="detail-section">
-                        <el-descriptions-item label="Set">
-                            <SetSymbol
-                                v-if="activeCard.setCode"
-                                :setCode="activeCard.setCode"
-                                :setName="activeCard.setName"
-                                class="set-symbol-inline"
-                            />{{ activeCard.setCode?.toUpperCase() }}<template v-if="activeCard.setName"> &mdash; {{ activeCard.setName }}</template>
-                        </el-descriptions-item>
-                        <el-descriptions-item label="Release Date">{{ activeCard.releaseDate ?? '—' }}</el-descriptions-item>
-                        <el-descriptions-item label="Rarity">
+                    <div class="detail-section inline-line">
+                        <span class="section-label">Rarity</span>
+                        <el-tag
+                            v-if="activeCard.rarity"
+                            size="small"
+                            type="info"
+                            :class="{ 'custom-color-tag': getRarityColor(activeCard.rarity) }"
+                            :color="getRarityColor(activeCard.rarity)"
+                            disable-transitions
+                        >{{ capitalizeFirstLetter(activeCard.rarity) }}</el-tag>
+                        <span v-else>&mdash;</span>
+                        <span v-if="activeCard.minRarity && activeCard.minRarity !== activeCard.rarity" class="cell-secondary">
+                            (min
                             <el-tag
-                                v-if="activeCard.rarity"
                                 size="small"
                                 type="info"
-                                :class="{ 'custom-color-tag': getRarityColor(activeCard.rarity) }"
-                                :color="getRarityColor(activeCard.rarity)"
+                                :class="{ 'custom-color-tag': getRarityColor(activeCard.minRarity) }"
+                                :color="getRarityColor(activeCard.minRarity)"
                                 disable-transitions
-                            >{{ capitalizeFirstLetter(activeCard.rarity) }}</el-tag>
-                            <span v-else>&mdash;</span>
-                            <span v-if="activeCard.minRarity && activeCard.minRarity !== activeCard.rarity" class="cell-secondary min-rarity">
-                                (min
-                                <el-tag
-                                    size="small"
-                                    type="info"
-                                    :class="{ 'custom-color-tag': getRarityColor(activeCard.minRarity) }"
-                                    :color="getRarityColor(activeCard.minRarity)"
-                                    disable-transitions
-                                >{{ capitalizeFirstLetter(activeCard.minRarity) }}</el-tag>)
-                            </span>
-                        </el-descriptions-item>
-                    </el-descriptions>
+                            >{{ capitalizeFirstLetter(activeCard.minRarity) }}</el-tag>)
+                        </span>
+                    </div>
 
-                    <div v-if="frequencyDataReady && inclusionRates.length > 0" class="detail-section inclusion-line">
+                    <div v-if="(activeCard.games ?? []).length > 0" class="detail-section inline-line">
+                        <span class="section-label">Games</span>
+                        <el-tag
+                            v-for="game in (activeCard.games ?? [])"
+                            :key="game"
+                            size="small"
+                            type="info"
+                            :class="{ 'custom-color-tag': getGameTagColor(game) }"
+                            :color="getGameTagColor(game)"
+                            disable-transitions
+                        >
+                            {{ game }}
+                        </el-tag>
+                    </div>
+
+                    <div v-if="frequencyDataReady && inclusionRates.length > 0" class="detail-section inline-line">
                         <span class="section-label">Global Inclusion</span>
                         <span v-for="cat in inclusionRates" :key="cat.value" class="inclusion-item">
                             <span class="cell-secondary">{{ cat.label }}</span>
@@ -147,58 +151,36 @@
                             >{{ tag }}</el-tag>
                         </div>
                     </div>
-                </el-col>
-            </el-row>
 
-            <!-- Cube Inclusion Lists -->
-            <el-divider />
-
-            <el-row :gutter="20">
-                <el-col :span="12" :xs="24">
-                    <h3>Included In ({{ activeCard.cubeCount }}):</h3>
-                    <template v-for="cube in expandedCubeList" :key="cube.key">
-                        <div v-if="cube.included">
-                            <el-row direction="horizontal">
-                                <el-col :span="16">
-                                    <el-tooltip :content="`Owner: ${cube.owner}`" :enterable="false" placement="top" :hide-after="50">
-                                        <el-link :href="cubeCobraCubeUrl(cube)" target="_blank" @click.prevent="openCubeDetailDialog(cube.id)">{{ displayName(cube) }}</el-link>
+                    <div class="detail-section">
+                        <div class="section-label">Cubes</div>
+                        <el-radio-group v-model="inclusionFilter" size="small" class="inclusion-filter">
+                            <el-radio-button v-for="opt in inclusionFilterOptions" :key="opt.value" :value="opt.value">
+                                {{ opt.value }} {{ opt.count }}
+                            </el-radio-button>
+                        </el-radio-group>
+                        <el-table :data="filteredInclusionRows" height="400" size="small" row-key="key" class="inclusion-table">
+                            <el-table-column prop="status" label="Included" :width="isMobile ? 100 : 120" sortable :sort-method="sortByStatus">
+                                <template #default="{ row }">
+                                    <el-tag size="small" :type="statusTagType(row.status)" disable-transitions>{{ row.status }}</el-tag>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="name" label="Cube" :min-width="isMobile ? 120 : 180" sortable :sort-method="sortByName">
+                                <template #default="{ row }">
+                                    <el-link :href="cubeCobraCubeUrl(row)" target="_blank" @click.prevent="openCubeDetailDialog(row.id)">{{ displayName(row) }}</el-link>
+                                </template>
+                            </el-table-column>
+                            <el-table-column v-if="!isMobile" prop="owner" label="Owner" min-width="110" sortable :sort-method="sortByOwner" />
+                            <el-table-column prop="size" label="Cards" :width="isMobile ? 70 : 80" align="right" sortable />
+                            <el-table-column v-if="!isMobile" prop="lastModified" label="Last Updated" width="120" sortable :sort-method="sortByModified">
+                                <template #default="{ row }">
+                                    <el-tooltip v-if="row.lastModified" :content="fullTimestamp(row.lastModified)" placement="top" :hide-after="50" :enterable="false">
+                                        <span>{{ shortDate(row.lastModified) }}</span>
                                     </el-tooltip>
-                                </el-col>
-                                <el-col :span="8">
-                                    <el-text tag="i">({{ cube.size }} Cards)</el-text>
-                                </el-col>
-                            </el-row>
-                        </div>
-                    </template>
-                </el-col>
-
-                <el-col :span="12" :xs="24">
-                    <h3>Not Included In ({{ notIncludedCubes.length }}):</h3>
-                    <div v-for="cube in notIncludedCubes" :key="cube.key">
-                        <el-row direction="horizontal">
-                            <el-col :span="16">
-                                <el-tooltip :content="`Owner: ${cube.owner}`" :enterable="false" placement="top" :hide-after="50">
-                                    <el-link :href="cubeCobraCubeUrl(cube)" target="_blank" @click.prevent="openCubeDetailDialog(cube.id)">{{ displayName(cube) }}</el-link>
-                                </el-tooltip>
-                            </el-col>
-                            <el-col :span="8">
-                                <el-text tag="i">({{ cube.size }} Cards)</el-text>
-                            </el-col>
-                        </el-row>
-                    </div>
-
-                    <h3>Not Updated Since Release ({{ staleCubes.length }}):</h3>
-                    <div v-for="cube in staleCubes" :key="cube.key">
-                        <el-row direction="horizontal">
-                            <el-col :span="16">
-                                <el-tooltip :content="`Owner: ${cube.owner}`" :enterable="false" placement="top" :hide-after="50">
-                                    <el-link :href="cubeCobraCubeUrl(cube)" target="_blank" @click.prevent="openCubeDetailDialog(cube.id)">{{ displayName(cube) }}</el-link>
-                                </el-tooltip>
-                            </el-col>
-                            <el-col :span="8">
-                                <el-text tag="i">({{ cube.size }} Cards)</el-text>
-                            </el-col>
-                        </el-row>
+                                    <span v-else>&mdash;</span>
+                                </template>
+                            </el-table-column>
+                        </el-table>
                     </div>
                 </el-col>
             </el-row>
@@ -215,12 +197,13 @@ import { computed, inject, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useWindowSize } from '@vueuse/core';
 import { Link } from '@element-plus/icons-vue';
-import { capitalizeFirstLetter, getRarityColor, formatPrice, normalizeSortName, castInensitiveSort, isNotUpdatedSinceRelease } from '../util/HelperFunctions';
+import { capitalizeFirstLetter, getRarityColor, formatPrice, normalizeSortName, castInensitiveSort } from '../util/HelperFunctions';
 import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
 import { frequencyDataReady, resolveCardCount, resolveCubeCount, initFrequencyData } from '../util/CubeCobraFrequency';
 import { getCardStats, initCardStats } from '../util/CubeCobraCardStats';
-import { getCardFlagTags, getWordCountLabel } from '../util/CardDetail';
+import { buildCubeInclusionRows, countInclusion, getCardFlagTags, getLayoutTag, getWordCountLabel, INCLUSION_ORDER } from '../util/CardDetail';
+import type { CubeInclusionRow, InclusionStatus } from '../util/CardDetail';
 
 initFrequencyData();
 initCardStats();
@@ -313,25 +296,46 @@ watch(activeCard, () => {
     showFront.value = true;
 });
 
-const expandedCubeList = computed(() => {
-    if (!activeCard.value) return [];
-    const releaseDate: string | undefined = activeCard.value.releaseDate;
-    return Object.entries(props.loadedCubes).map(([key, cube]) => {
-        const included = activeCard.value!.cubes.includes(key);
-        return {
-            id: cube.id,
-            key,
-            name: cube.name,
-            owner: cube.owner,
-            size: cube.cards.length,
-            included,
-            stale: !included && isNotUpdatedSinceRelease(cube.lastModified, releaseDate),
-        };
-    }).sort((a, b) => castInensitiveSort(normalizeSortName(a.name), normalizeSortName(b.name)));
+type InclusionFilter = 'All' | InclusionStatus;
+const inclusionFilter = ref<InclusionFilter>('All');
+
+watch(() => props.oracleId, () => {
+    inclusionFilter.value = 'All';
 });
 
-const notIncludedCubes = computed(() => expandedCubeList.value.filter(cube => !cube.included && !cube.stale));
-const staleCubes = computed(() => expandedCubeList.value.filter(cube => cube.stale));
+const inclusionRows = computed(() => {
+    if (!activeCard.value) return [];
+    return buildCubeInclusionRows(props.loadedCubes, activeCard.value.cubes, activeCard.value.releaseDate);
+});
+
+const inclusionFilterOptions = computed(() => {
+    const counts = countInclusion(inclusionRows.value);
+    return [
+        { value: 'All' as const, count: inclusionRows.value.length },
+        { value: 'Yes' as const, count: counts['Yes'] },
+        { value: 'No' as const, count: counts['No'] },
+        { value: 'Not Updated' as const, count: counts['Not Updated'] },
+    ];
+});
+
+const filteredInclusionRows = computed(() => inclusionFilter.value === 'All'
+    ? inclusionRows.value
+    : inclusionRows.value.filter(row => row.status === inclusionFilter.value));
+
+const statusTagType = (status: InclusionStatus) => {
+    if (status === 'Yes') return 'success';
+    if (status === 'Not Updated') return 'warning';
+    return 'info';
+};
+
+const sortByStatus = (a: CubeInclusionRow, b: CubeInclusionRow) => INCLUSION_ORDER[a.status] - INCLUSION_ORDER[b.status];
+const sortByName = (a: CubeInclusionRow, b: CubeInclusionRow) => castInensitiveSort(normalizeSortName(a.name), normalizeSortName(b.name));
+const sortByOwner = (a: CubeInclusionRow, b: CubeInclusionRow) => castInensitiveSort(a.owner, b.owner);
+const toTime = (value?: string | number) => (value == null ? 0 : new Date(value).getTime());
+const sortByModified = (a: CubeInclusionRow, b: CubeInclusionRow) => toTime(a.lastModified) - toTime(b.lastModified);
+
+const shortDate = (value: string | number) => new Date(value).toISOString().slice(0, 10);
+const fullTimestamp = (value: string | number) => new Date(value).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'long', timeZone: 'UTC' });
 
 const GLOBAL_RATE_CATEGORIES = [
     { label: 'All Cubes', value: 'total' },
@@ -356,6 +360,7 @@ const inclusionRates = computed(() => {
 });
 
 const flagTags = computed(() => activeCard.value ? getCardFlagTags(activeCard.value) : []);
+const layoutTag = computed(() => activeCard.value ? getLayoutTag(activeCard.value) : null);
 const wordCountLabel = computed(() => activeCard.value ? getWordCountLabel(activeCard.value) : null);
 
 const statStrip = computed(() => {
@@ -405,9 +410,23 @@ const getGameTagColor = (game: string) => {
 
 .card-dialog-header {
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.card-dialog-subtitle {
+    display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: 6px 8px;
+    font-size: 0.875rem;
+    color: var(--el-text-color-secondary);
+}
+
+.card-set-info {
+    display: inline-flex;
+    align-items: center;
 }
 
 .card-dialog-name {
@@ -481,15 +500,16 @@ const getGameTagColor = (game: string) => {
     margin-bottom: 6px;
 }
 
-.inclusion-line {
+.inline-line {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px 16px;
+    align-items: center;
+    gap: 6px 12px;
 }
 
-.inclusion-line .section-label {
+.inline-line .section-label {
     margin-bottom: 0;
+    min-width: 72px;
 }
 
 .inclusion-item {
@@ -498,8 +518,8 @@ const getGameTagColor = (game: string) => {
     align-items: baseline;
 }
 
-.min-rarity {
-    margin-left: 6px;
+.inclusion-filter {
+    margin-bottom: 8px;
 }
 
 .oracle-text {

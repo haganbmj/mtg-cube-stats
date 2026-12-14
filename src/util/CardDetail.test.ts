@@ -7,8 +7,8 @@ describe('getCardFlagTags', () => {
     });
 
     it('includes only Universes Beyond and Supplemental, ignoring Makes Tokens and layout', () => {
-        expect(getCardFlagTags({ isUniversesBeyond: true, isSupplementalProduct: true, makesTokens: true, layout: 'transform' }))
-            .toEqual(['Universes Beyond', 'Supplemental']);
+        const card = { isUniversesBeyond: true, isSupplementalProduct: true, makesTokens: true, layout: 'transform' };
+        expect(getCardFlagTags(card)).toEqual(['Universes Beyond', 'Supplemental']);
     });
 });
 
@@ -45,6 +45,11 @@ describe('buildCubeInclusionRows', () => {
 
     it('carries cube size from the card list', () => {
         expect(buildCubeInclusionRows(cubes, [], undefined)[0].size).toBe(2);
+    });
+
+    it('carries snapshot fields for display names and links', () => {
+        const rows = buildCubeInclusionRows({ s: { ...cube('s', 'Snap'), baseCubeId: 'base', snapshotDate: 123 } }, [], undefined);
+        expect(rows[0]).toMatchObject({ baseCubeId: 'base', snapshotDate: 123 });
     });
 
     it('counts rows per status', () => {
