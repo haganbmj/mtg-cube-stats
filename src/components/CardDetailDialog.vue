@@ -53,10 +53,7 @@
                         v-html="renderManaSymbols(activeCard.oracleText)"
                     />
 
-                    <div v-if="activeCard.oracleTextWordCountMinusParen != null" class="word-count">
-                        {{ activeCard.oracleTextWordCountMinusParen }} words
-                        <template v-if="activeCard.oracleTextWordCount != null">({{ activeCard.oracleTextWordCount }} incl. reminder)</template>
-                    </div>
+                    <div v-if="wordCountLabel" class="word-count">{{ wordCountLabel }}</div>
 
                     <div v-if="(activeCard.games ?? []).length > 0 || flagTags.length > 0" class="tag-list card-flag-tags">
                         <el-tag
@@ -223,7 +220,7 @@ import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
 import { frequencyDataReady, resolveCardCount, resolveCubeCount, initFrequencyData } from '../util/CubeCobraFrequency';
 import { getCardStats, initCardStats } from '../util/CubeCobraCardStats';
-import { getCardFlagTags } from '../util/CardDetail';
+import { getCardFlagTags, getWordCountLabel } from '../util/CardDetail';
 
 initFrequencyData();
 initCardStats();
@@ -359,6 +356,7 @@ const inclusionRates = computed(() => {
 });
 
 const flagTags = computed(() => activeCard.value ? getCardFlagTags(activeCard.value) : []);
+const wordCountLabel = computed(() => activeCard.value ? getWordCountLabel(activeCard.value) : null);
 
 const statStrip = computed(() => {
     const card = activeCard.value;

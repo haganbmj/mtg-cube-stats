@@ -11,3 +11,11 @@ export const getCardFlagTags = (card: FlagSource): string[] => {
     if (card.layout && card.layout !== 'normal') tags.push(capitalizeFirstLetter(card.layout));
     return tags;
 };
+
+type WordCountSource = Pick<CubeCard, 'oracleText' | 'oracleTextWordCount' | 'oracleTextWordCountMinusParen'>;
+
+export const getWordCountLabel = (card: WordCountSource): string | null => {
+    if (!card.oracleText || card.oracleTextWordCountMinusParen == null) return null;
+    const base = `${card.oracleTextWordCountMinusParen} words`;
+    return card.oracleTextWordCount != null ? `${base} (${card.oracleTextWordCount} incl. reminder)` : base;
+};
