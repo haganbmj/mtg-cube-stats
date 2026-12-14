@@ -61,34 +61,7 @@
                         </div>
                     </div>
 
-                    <div v-if="activeCard.typeLine || activeCard.power != null" class="card-type-row">
-                        <span class="card-type-line">{{ activeCard.typeLine }}</span>
-                        <span v-if="activeCard.power != null" class="card-pt">{{ activeCard.power }} / {{ activeCard.toughness }}</span>
-                    </div>
-
-                    <div
-                        v-if="activeCard.oracleText"
-                        class="oracle-text"
-                        v-html="renderManaSymbols(activeCard.oracleText)"
-                    />
-
-                    <div v-if="wordCountLabel" class="word-count">{{ wordCountLabel }}</div>
-
-                    <div v-if="layoutTag" class="tag-list card-flag-tags">
-                        <el-tag size="small" class="custom-color-tag" :color="LAYOUT_TAG_COLOR" disable-transitions>{{ layoutTag }}</el-tag>
-                    </div>
-                </el-col>
-
-                <!-- Card Details Column -->
-                <el-col :span="16" :xs="24" :sm="14" :md="16">
-                    <div class="stat-strip">
-                        <div v-for="stat in statStrip" :key="stat.label" class="stat-cell">
-                            <div class="stat-label">{{ stat.label }}</div>
-                            <div class="stat-value">{{ stat.value }}</div>
-                        </div>
-                    </div>
-
-                    <div class="detail-section inline-line">
+                    <div class="card-meta-line inline-line">
                         <span class="section-label">Rarity</span>
                         <el-tag
                             v-if="activeCard.rarity"
@@ -111,7 +84,7 @@
                         </span>
                     </div>
 
-                    <div v-if="(activeCard.games ?? []).length > 0" class="detail-section inline-line">
+                    <div v-if="(activeCard.games ?? []).length > 0" class="card-meta-line inline-line">
                         <span class="section-label">Games</span>
                         <el-tag
                             v-for="game in (activeCard.games ?? [])"
@@ -124,6 +97,35 @@
                         >
                             {{ game }}
                         </el-tag>
+                    </div>
+
+                    <div v-if="activeCard.typeLine || activeCard.power != null" class="card-type-row">
+                        <span class="card-type-line">{{ activeCard.typeLine }}</span>
+                        <span v-if="activeCard.power != null" class="card-pt">{{ activeCard.power }} / {{ activeCard.toughness }}</span>
+                    </div>
+
+                    <div
+                        v-if="activeCard.oracleText"
+                        class="oracle-text"
+                        v-html="renderManaSymbols(activeCard.oracleText)"
+                    />
+
+                    <div v-if="wordCountLabel" class="word-count">{{ wordCountLabel }}</div>
+
+                    <div v-if="layoutTag" class="tag-list card-flag-tags">
+                        <el-tag size="small" class="custom-color-tag" :color="LAYOUT_TAG_COLOR" disable-transitions>{{ layoutTag }}</el-tag>
+                    </div>
+                </el-col>
+
+                <!-- Card Details Column -->
+                <el-col :span="16" :xs="24" :sm="14" :md="16">
+                    <div class="stat-strip-container">
+                        <div class="stat-strip">
+                            <div v-for="stat in statStrip" :key="stat.label" class="stat-cell">
+                                <div class="stat-label">{{ stat.label }}</div>
+                                <div class="stat-value">{{ stat.value }}</div>
+                            </div>
+                        </div>
                     </div>
 
                     <div v-if="frequencyDataReady && inclusionRates.length > 0" class="detail-section">
@@ -444,6 +446,10 @@ const getGameTagColor = (game: string) => {
     font-weight: 600;
 }
 
+.card-meta-line {
+    margin-top: 12px;
+}
+
 .card-type-row {
     display: flex;
     justify-content: space-between;
@@ -476,10 +482,27 @@ const getGameTagColor = (game: string) => {
     gap: 6px;
 }
 
+/* Six stats only ever lay out as 6x1, 3x2, or 2x3 so no row has a lone cell. */
+.stat-strip-container {
+    container-type: inline-size;
+}
+
 .stat-strip {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
+}
+
+@container (min-width: 330px) {
+    .stat-strip {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@container (min-width: 660px) {
+    .stat-strip {
+        grid-template-columns: repeat(6, 1fr);
+    }
 }
 
 .stat-cell {
@@ -524,7 +547,7 @@ const getGameTagColor = (game: string) => {
 
 .inclusion-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
 }
 
