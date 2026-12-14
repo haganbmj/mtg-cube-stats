@@ -217,21 +217,33 @@
                 </el-col>
 
                 <el-col :span="12" :xs="24">
-                    <h3>Not Included In ({{ expandedCubeList.length - activeCard.cubeCount }}):</h3>
-                    <template v-for="cube in expandedCubeList" :key="cube.key">
-                        <div v-if="!cube.included">
-                            <el-row direction="horizontal">
-                                <el-col :span="16">
-                                    <el-tooltip :content="`Owner: ${cube.owner}`" :enterable="false" placement="top" :hide-after="50">
-                                        <el-link :href="cubeCobraCubeUrl(cube)" target="_blank" @click.prevent="openCubeDetailDialog(cube.id)">{{ displayName(cube) }}</el-link>
-                                    </el-tooltip>
-                                </el-col>
-                                <el-col :span="8">
-                                    <el-text tag="i">({{ cube.size }} Cards)</el-text>
-                                </el-col>
-                            </el-row>
-                        </div>
-                    </template>
+                    <h3>Not Included In ({{ notIncludedCubes.length }}):</h3>
+                    <div v-for="cube in notIncludedCubes" :key="cube.key">
+                        <el-row direction="horizontal">
+                            <el-col :span="16">
+                                <el-tooltip :content="`Owner: ${cube.owner}`" :enterable="false" placement="top" :hide-after="50">
+                                    <el-link :href="cubeCobraCubeUrl(cube)" target="_blank" @click.prevent="openCubeDetailDialog(cube.id)">{{ displayName(cube) }}</el-link>
+                                </el-tooltip>
+                            </el-col>
+                            <el-col :span="8">
+                                <el-text tag="i">({{ cube.size }} Cards)</el-text>
+                            </el-col>
+                        </el-row>
+                    </div>
+
+                    <h3>Not Updated Since Release ({{ staleCubes.length }}):</h3>
+                    <div v-for="cube in staleCubes" :key="cube.key">
+                        <el-row direction="horizontal">
+                            <el-col :span="16">
+                                <el-tooltip :content="`Owner: ${cube.owner}`" :enterable="false" placement="top" :hide-after="50">
+                                    <el-link :href="cubeCobraCubeUrl(cube)" target="_blank" @click.prevent="openCubeDetailDialog(cube.id)">{{ displayName(cube) }}</el-link>
+                                </el-tooltip>
+                            </el-col>
+                            <el-col :span="8">
+                                <el-text tag="i">({{ cube.size }} Cards)</el-text>
+                            </el-col>
+                        </el-row>
+                    </div>
                 </el-col>
             </el-row>
         </template>
@@ -247,7 +259,7 @@ import { computed, inject, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useWindowSize } from '@vueuse/core';
 import { Link } from '@element-plus/icons-vue';
-import { capitalizeFirstLetter, getRarityColor, formatPrice, normalizeSortName, castInensitiveSort } from '../util/HelperFunctions';
+import { capitalizeFirstLetter, getRarityColor, formatPrice, normalizeSortName, castInensitiveSort, isNotUpdatedSinceRelease } from '../util/HelperFunctions';
 import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
 import { frequencyDataReady, resolveCardCount, resolveCubeCount, initFrequencyData } from '../util/CubeCobraFrequency';
@@ -347,15 +359,23 @@ watch(activeCard, () => {
 
 const expandedCubeList = computed(() => {
     if (!activeCard.value) return [];
-    return Object.entries(props.loadedCubes).map(([key, cube]) => ({
-        id: cube.id,
-        key,
-        name: cube.name,
-        owner: cube.owner,
-        size: cube.cards.length,
-        included: activeCard.value!.cubes.includes(key),
-    })).sort((a, b) => castInensitiveSort(normalizeSortName(a.name), normalizeSortName(b.name)));
+    const releaseDate: string | undefined = activeCard.value.releaseDate;
+    return Object.entries(props.loadedCubes).map(([key, cube]) => {
+        const included = activeCard.value!.cubes.includes(key);
+        return {
+            id: cube.id,
+            key,
+            name: cube.name,
+            owner: cube.owner,
+            size: cube.cards.length,
+            included,
+            stale: !included && isNotUpdatedSinceRelease(cube.lastModified, releaseDate),
+        };
+    }).sort((a, b) => castInensitiveSort(normalizeSortName(a.name), normalizeSortName(b.name)));
 });
+
+const notIncludedCubes = computed(() => expandedCubeList.value.filter(cube => !cube.included && !cube.stale));
+const staleCubes = computed(() => expandedCubeList.value.filter(cube => cube.stale));
 
 const GLOBAL_RATE_CATEGORIES = [
     { label: 'All Cubes', value: 'total' },
