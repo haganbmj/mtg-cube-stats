@@ -32,8 +32,8 @@
                         v-for="flag in flagTags"
                         :key="flag"
                         size="small"
-                        type="primary"
-                        effect="plain"
+                        class="custom-color-tag"
+                        :color="getFlagTagColor(flag)"
                         disable-transitions
                     >
                         {{ flag }}
@@ -75,7 +75,7 @@
                     <div v-if="wordCountLabel" class="word-count">{{ wordCountLabel }}</div>
 
                     <div v-if="layoutTag" class="tag-list card-flag-tags">
-                        <el-tag size="small" type="primary" effect="plain" disable-transitions>{{ layoutTag }}</el-tag>
+                        <el-tag size="small" class="custom-color-tag" :color="LAYOUT_TAG_COLOR" disable-transitions>{{ layoutTag }}</el-tag>
                     </div>
                 </el-col>
 
@@ -99,15 +99,15 @@
                             disable-transitions
                         >{{ capitalizeFirstLetter(activeCard.rarity) }}</el-tag>
                         <span v-else>&mdash;</span>
-                        <span v-if="activeCard.minRarity && activeCard.minRarity !== activeCard.rarity" class="cell-secondary">
-                            (min
+                        <span v-if="activeCard.minRarity && activeCard.minRarity !== activeCard.rarity" class="cell-secondary min-rarity">
+                            min
                             <el-tag
                                 size="small"
                                 type="info"
                                 :class="{ 'custom-color-tag': getRarityColor(activeCard.minRarity) }"
                                 :color="getRarityColor(activeCard.minRarity)"
                                 disable-transitions
-                            >{{ capitalizeFirstLetter(activeCard.minRarity) }}</el-tag>)
+                            >{{ capitalizeFirstLetter(activeCard.minRarity) }}</el-tag>
                         </span>
                     </div>
 
@@ -126,29 +126,14 @@
                         </el-tag>
                     </div>
 
-                    <div v-if="frequencyDataReady && inclusionRates.length > 0" class="detail-section inline-line">
-                        <span class="section-label">Global Inclusion</span>
-                        <span v-for="cat in inclusionRates" :key="cat.value" class="inclusion-item">
-                            <span class="cell-secondary">{{ cat.label }}</span>
-                            <strong>{{ cat.percent }}</strong>
-                            <span class="cell-secondary">({{ cat.counts }})</span>
-                        </span>
-                    </div>
-
-                    <div v-if="(activeCard.tags ?? []).length > 0" class="detail-section">
-                        <div class="section-label">Tags</div>
-                        <div class="tag-list">
-                            <el-tag
-                                v-for="tag in (activeCard.tags ?? [])"
-                                :key="tag"
-                                size="small"
-                                type="info"
-                                :class="{ 'custom-color-tag': getTagColor(tag) }"
-                                :color="getTagColor(tag)"
-                                disable-transitions
-                                style="cursor: pointer;"
-                                @click="appendTagFilter(tag)"
-                            >{{ tag }}</el-tag>
+                    <div v-if="frequencyDataReady && inclusionRates.length > 0" class="detail-section">
+                        <div class="section-label">Global Inclusion</div>
+                        <div class="inclusion-grid">
+                            <div v-for="cat in inclusionRates" :key="cat.value" class="inclusion-cell">
+                                <div class="stat-label">{{ cat.label }}</div>
+                                <div class="inclusion-percent">{{ cat.percent }}</div>
+                                <div class="inclusion-counts">{{ cat.counts }}</div>
+                            </div>
                         </div>
                     </div>
 
@@ -181,6 +166,23 @@
                                 </template>
                             </el-table-column>
                         </el-table>
+                    </div>
+
+                    <div v-if="(activeCard.tags ?? []).length > 0" class="detail-section">
+                        <div class="section-label">Tags</div>
+                        <div class="tag-list">
+                            <el-tag
+                                v-for="tag in (activeCard.tags ?? [])"
+                                :key="tag"
+                                size="small"
+                                type="info"
+                                :class="{ 'custom-color-tag': getTagColor(tag) }"
+                                :color="getTagColor(tag)"
+                                disable-transitions
+                                style="cursor: pointer;"
+                                @click="appendTagFilter(tag)"
+                            >{{ tag }}</el-tag>
+                        </div>
                     </div>
                 </el-col>
             </el-row>
@@ -387,6 +389,14 @@ const tagsMeta = [
     { value: 'tutor', color: '#5c3d99' },
 ];
 
+const FLAG_TAG_COLORS: Record<string, string> = {
+    'Universes Beyond': '#a3306b',
+    'Supplemental': '#94512a',
+};
+const LAYOUT_TAG_COLOR = '#2a6b6f';
+
+const getFlagTagColor = (flag: string) => FLAG_TAG_COLORS[flag];
+
 const gamesMeta = [
     { value: 'paper', color: '#1e6b1e' },
     { value: 'mtgo', color: '#3a6d8c' },
@@ -512,10 +522,32 @@ const getGameTagColor = (game: string) => {
     min-width: 72px;
 }
 
-.inclusion-item {
+.inclusion-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+}
+
+.inclusion-cell {
+    padding: 6px 10px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 4px;
+}
+
+.inclusion-percent {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.inclusion-counts {
+    font-size: 0.75rem;
+    color: var(--el-text-color-secondary);
+}
+
+.min-rarity {
     display: inline-flex;
+    align-items: center;
     gap: 4px;
-    align-items: baseline;
 }
 
 .inclusion-filter {
