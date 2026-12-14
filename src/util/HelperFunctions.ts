@@ -49,3 +49,11 @@ export function normalizeSortName(str: string): string {
 export function formatPrice(value: number): string {
     return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+
+/** True when a cube's last modification predates a card's release (calendar day, UTC). Missing/invalid dates → false. */
+export function isNotUpdatedSinceRelease(lastModified: string | number | undefined, releaseDate: string | undefined): boolean {
+    if (lastModified == null || !releaseDate) return false;
+    const modified = new Date(lastModified);
+    if (isNaN(modified.getTime())) return false;
+    return modified.toISOString().slice(0, 10) < releaseDate;
+}
