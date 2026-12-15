@@ -164,3 +164,28 @@ export const matchesInclusionFilter = (status: InclusionStatus, filter: Inclusio
     if (filter === 'No') return status !== 'Yes';
     return status === filter;
 };
+
+export interface MostRecentSet {
+    setCode: string;
+    setName?: string;
+    releaseDate: string;
+}
+
+export const getMostRecentSet = (cards: Pick<CubeCard, 'setCode' | 'setName' | 'releaseDate'>[]): MostRecentSet | null => {
+    let newest: string | undefined;
+    for (const card of cards) {
+        if (card.setCode && card.releaseDate && (!newest || card.releaseDate > newest)) newest = card.releaseDate;
+    }
+    if (!newest) return null;
+
+    const candidates = new Map<string, { set: MostRecentSet; count: number }>();
+    for (const card of cards) {
+        if (card.releaseDate !== newest || !card.setCode) continue;
+        const key = card.setCode.toLowerCase();
+        const entry = candidates.get(key);
+        if (entry) entry.count++;
+        else candidates.set(key, { set: { setCode: card.setCode, setName: card.setName, releaseDate: newest }, count: 1 });
+    }
+    const [best] = [...candidates.values()].sort((a, b) => b.count - a.count || a.set.setCode.localeCompare(b.set.setCode));
+    return best.set;
+};

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCubeInclusionRows, buildCubeSetProfile, countInclusion, getCardFlagTags, getInclusionFilterOptions, getInclusionReason, getWordCountLabel, matchesInclusionFilter } from './CardDetail';
+import { buildCubeInclusionRows, buildCubeSetProfile, countInclusion, getCardFlagTags, getInclusionFilterOptions, getInclusionReason, getMostRecentSet, getWordCountLabel, matchesInclusionFilter } from './CardDetail';
 
 describe('getCardFlagTags', () => {
     it('returns nothing for a plain card', () => {
@@ -22,6 +22,27 @@ describe('buildCubeSetProfile', () => {
         ]);
         expect(Object.fromEntries(profile.setCounts)).toEqual({ lea: 1, tla: 2 });
         expect(profile.newestRelease).toBe('2025-11-21');
+    });
+});
+
+describe('getMostRecentSet', () => {
+    it('returns the set of the newest card', () => {
+        expect(getMostRecentSet([
+            { setCode: 'lea', setName: 'Limited Edition Alpha', releaseDate: '1993-08-05' },
+            { setCode: 'TLA', setName: 'Avatar: The Last Airbender', releaseDate: '2025-11-21' },
+        ])).toEqual({ setCode: 'TLA', setName: 'Avatar: The Last Airbender', releaseDate: '2025-11-21' });
+    });
+
+    it('breaks same-day ties by card count in the cube', () => {
+        expect(getMostRecentSet([
+            { setCode: 'tle', releaseDate: '2025-11-21' },
+            { setCode: 'tla', releaseDate: '2025-11-21' },
+            { setCode: 'tla', releaseDate: '2025-11-21' },
+        ])?.setCode).toBe('tla');
+    });
+
+    it('returns null when no card is dated', () => {
+        expect(getMostRecentSet([{ setCode: 'cus' }, {}])).toBeNull();
     });
 });
 
