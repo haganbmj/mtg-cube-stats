@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCubeInclusionRows, countInclusion, getCardFlagTags, getWordCountLabel } from './CardDetail';
+import { buildCubeInclusionRows, buildCubeSetProfile, countInclusion, getCardFlagTags, getInclusionReason, getWordCountLabel } from './CardDetail';
 
 describe('getCardFlagTags', () => {
     it('returns nothing for a plain card', () => {
@@ -12,38 +12,74 @@ describe('getCardFlagTags', () => {
     });
 });
 
+describe('buildCubeSetProfile', () => {
+    it('collects lowercased set codes and the newest release date', () => {
+        const profile = buildCubeSetProfile([
+            { setCode: 'TLA', releaseDate: '2025-11-21' },
+            { setCode: 'lea', releaseDate: '1993-08-05' },
+            { setCode: undefined, releaseDate: undefined },
+        ]);
+        expect([...profile.setCodes].sort()).toEqual(['lea', 'tla']);
+        expect(profile.newestRelease).toBe('2025-11-21');
+    });
+});
+
 describe('buildCubeInclusionRows', () => {
-    const cube = (id: string, name: string, lastModified?: string) => ({ id, name, owner: 'o', cards: [{}, {}] as never[], lastModified });
+    const card = (setCode: string, releaseDate: string) => ({ setCode, releaseDate });
+    const cube = (id: string, name: string, cards: { setCode?: string; releaseDate?: string }[], lastModified?: string) =>
+        ({ id, name, owner: 'o', cards, lastModified });
+    const target = { setCode: 'TLA', releaseDate: '2025-11-21' };
     const cubes = {
-        a: cube('a', 'Zeta', '2025-01-01'),
-        b: cube('b', 'Alpha', '2024-01-01'),
-        c: cube('c', 'Beta'),
-        d: cube('d', 'Gamma', '2026-01-01'),
+        yes: cube('yes', 'Yes Cube', [card('tla', '2025-11-21')]),
+        has: cube('has', 'Has Cube', [card('tla', '2025-11-21'), card('lea', '1993-08-05')]),
+        noset: cube('noset', 'NoSet Cube', [card('sos', '2026-04-24')]),
+        sameday: cube('sameday', 'SameDay Cube', [card('tlc', '2025-11-21')]),
+        pre: cube('pre', 'Pre Cube', [card('eoe', '2025-08-01')], '2026-01-02'),
+        older: cube('older', 'Older Cube', [card('lea', '1993-08-05')]),
+        empty: cube('empty', 'Empty Cube', []),
     };
 
-    it('assigns Yes, Not Updated and No by inclusion and last modified vs release', () => {
-        const rows = buildCubeInclusionRows(cubes, ['a'], '2025-06-01');
+    it('assigns Yes, HasSet, NoSet and PreSet, ignoring last modified', () => {
+        const rows = buildCubeInclusionRows(cubes, ['yes'], target);
         const byKey = Object.fromEntries(rows.map(r => [r.key, r.status]));
-        expect(byKey).toEqual({ a: 'Yes', b: 'Not Updated', c: 'No', d: 'No' });
+        expect(byKey).toEqual({
+            yes: 'Yes', has: 'HasSet', noset: 'NoSet', sameday: 'NoSet', pre: 'PreSet', older: 'PreSet', empty: 'PreSet',
+        });
     });
 
-    it('orders by status (Yes, No, Not Updated) then name', () => {
-        const rows = buildCubeInclusionRows(cubes, ['a'], '2025-06-01');
-        expect(rows.map(r => r.name)).toEqual(['Zeta', 'Beta', 'Gamma', 'Alpha']);
+    it('falls back to plain No when the card has no set or release date', () => {
+        const rows = buildCubeInclusionRows(cubes, ['yes'], {});
+        expect(new Set(rows.filter(r => r.key !== 'yes').map(r => r.status))).toEqual(new Set(['No']));
     });
 
-    it('carries cube size from the card list', () => {
-        expect(buildCubeInclusionRows(cubes, [], undefined)[0].size).toBe(2);
+    it('orders Yes, HasSet, NoSet, then PreSet by newest card descending', () => {
+        const rows = buildCubeInclusionRows(cubes, ['yes'], target);
+        expect(rows.map(r => r.key)).toEqual(['yes', 'has', 'noset', 'sameday', 'pre', 'older', 'empty']);
     });
 
-    it('carries snapshot fields for display names and links', () => {
-        const rows = buildCubeInclusionRows({ s: { ...cube('s', 'Snap'), baseCubeId: 'base', snapshotDate: 123 } }, [], undefined);
-        expect(rows[0]).toMatchObject({ baseCubeId: 'base', snapshotDate: 123 });
+    it('uses precomputed profiles when provided', () => {
+        const profiles = { noset: { setCodes: new Set(['tla']), newestRelease: '2026-01-01' } };
+        const rows = buildCubeInclusionRows({ noset: cubes.noset }, [], target, profiles);
+        expect(rows[0].status).toBe('HasSet');
+    });
+
+    it('carries cube size, newest release and snapshot fields', () => {
+        const rows = buildCubeInclusionRows({ s: { ...cubes.pre, baseCubeId: 'base', snapshotDate: 123 } }, [], target);
+        expect(rows[0]).toMatchObject({ size: 1, newestRelease: '2025-08-01', baseCubeId: 'base', snapshotDate: 123 });
     });
 
     it('counts rows per status', () => {
-        const rows = buildCubeInclusionRows(cubes, ['a'], '2025-06-01');
-        expect(countInclusion(rows)).toEqual({ 'Yes': 1, 'Not Updated': 1, 'No': 2 });
+        const rows = buildCubeInclusionRows(cubes, ['yes'], target);
+        expect(countInclusion(rows)).toEqual({ Yes: 1, HasSet: 1, NoSet: 2, PreSet: 3, No: 0 });
+    });
+
+    it('labels reasons factually', () => {
+        const rows = Object.fromEntries(buildCubeInclusionRows(cubes, ['yes'], target).map(r => [r.key, r]));
+        expect(getInclusionReason(rows.yes, 'tla')).toBe('');
+        expect(getInclusionReason(rows.has, 'tla')).toBe('');
+        expect(getInclusionReason(rows.noset, 'tla')).toBe('No TLA cards');
+        expect(getInclusionReason(rows.pre, 'tla')).toBe('Newest: 2025-08');
+        expect(getInclusionReason(rows.empty, 'tla')).toBe('Newest: —');
     });
 });
 

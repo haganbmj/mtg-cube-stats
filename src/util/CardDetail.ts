@@ -1,5 +1,5 @@
 import type { Cube, CubeCard } from '../types';
-import { castInensitiveSort, isNotUpdatedSinceRelease, normalizeSortName } from './HelperFunctions';
+import { castInensitiveSort, normalizeSortName } from './HelperFunctions';
 
 type FlagSource = Pick<CubeCard, 'isUniversesBeyond' | 'isSupplementalProduct'>;
 
@@ -18,12 +18,29 @@ export const getWordCountLabel = (card: WordCountSource): string | null => {
     return card.oracleTextWordCount != null ? `${base} (${card.oracleTextWordCount} incl. reminder)` : base;
 };
 
-export type InclusionStatus = 'Yes' | 'Not Updated' | 'No';
+export type InclusionStatus = 'Yes' | 'HasSet' | 'NoSet' | 'PreSet' | 'No';
 
 export const INCLUSION_ORDER: Record<InclusionStatus, number> = {
-    'Yes': 0,
-    'No': 1,
-    'Not Updated': 2,
+    Yes: 0,
+    HasSet: 1,
+    No: 1,
+    NoSet: 2,
+    PreSet: 3,
+};
+
+export interface CubeSetProfile {
+    setCodes: Set<string>;
+    newestRelease?: string;
+}
+
+export const buildCubeSetProfile = (cards: Pick<CubeCard, 'setCode' | 'releaseDate'>[]): CubeSetProfile => {
+    const setCodes = new Set<string>();
+    let newestRelease: string | undefined;
+    for (const card of cards) {
+        if (card.setCode) setCodes.add(card.setCode.toLowerCase());
+        if (card.releaseDate && (!newestRelease || card.releaseDate > newestRelease)) newestRelease = card.releaseDate;
+    }
+    return { setCodes, newestRelease };
 };
 
 export interface CubeInclusionRow {
@@ -35,22 +52,49 @@ export interface CubeInclusionRow {
     lastModified?: string | number;
     baseCubeId?: string;
     snapshotDate?: number;
+    newestRelease?: string;
     status: InclusionStatus;
 }
 
-type InclusionCube = Pick<Cube, 'id' | 'name' | 'lastModified' | 'baseCubeId' | 'snapshotDate'> & { owner?: string; cards: unknown[] };
+type InclusionCube = Pick<Cube, 'id' | 'name' | 'lastModified' | 'baseCubeId' | 'snapshotDate'> & {
+    owner?: string;
+    cards: Pick<CubeCard, 'setCode' | 'releaseDate'>[];
+};
+
+interface InclusionTarget {
+    setCode?: string;
+    releaseDate?: string;
+}
+
+const resolveStatus = (included: boolean, profile: CubeSetProfile, target: InclusionTarget): InclusionStatus => {
+    if (included) return 'Yes';
+    if (!target.setCode || !target.releaseDate) return 'No';
+    if (profile.setCodes.has(target.setCode.toLowerCase())) return 'HasSet';
+    if (profile.newestRelease && profile.newestRelease >= target.releaseDate) return 'NoSet';
+    return 'PreSet';
+};
+
+export const compareInclusionRows = (a: CubeInclusionRow, b: CubeInclusionRow): number => {
+    const byStatus = INCLUSION_ORDER[a.status] - INCLUSION_ORDER[b.status];
+    if (byStatus) return byStatus;
+    if (a.status === 'PreSet' && a.newestRelease !== b.newestRelease) {
+        if (!a.newestRelease) return 1;
+        if (!b.newestRelease) return -1;
+        return a.newestRelease < b.newestRelease ? 1 : -1;
+    }
+    return 0;
+};
 
 export const buildCubeInclusionRows = (
     cubes: Record<string, InclusionCube>,
     includedKeys: string[],
-    releaseDate?: string,
+    target: InclusionTarget,
+    profiles?: Record<string, CubeSetProfile>,
 ): CubeInclusionRow[] => {
     const included = new Set(includedKeys);
     return Object.entries(cubes)
         .map(([key, cube]): CubeInclusionRow => {
-            let status: InclusionStatus = 'No';
-            if (included.has(key)) status = 'Yes';
-            else if (isNotUpdatedSinceRelease(cube.lastModified, releaseDate)) status = 'Not Updated';
+            const profile = profiles?.[key] ?? buildCubeSetProfile(cube.cards);
             return {
                 key,
                 id: cube.id,
@@ -60,15 +104,22 @@ export const buildCubeInclusionRows = (
                 lastModified: cube.lastModified,
                 baseCubeId: cube.baseCubeId,
                 snapshotDate: cube.snapshotDate,
-                status,
+                newestRelease: profile.newestRelease,
+                status: resolveStatus(included.has(key), profile, target),
             };
         })
-        .sort((a, b) => (INCLUSION_ORDER[a.status] - INCLUSION_ORDER[b.status])
+        .sort((a, b) => compareInclusionRows(a, b)
             || castInensitiveSort(normalizeSortName(a.name), normalizeSortName(b.name)));
 };
 
+export const getInclusionReason = (row: Pick<CubeInclusionRow, 'status' | 'newestRelease'>, setCode?: string): string => {
+    if (row.status === 'NoSet') return `No ${(setCode ?? '').toUpperCase()} cards`;
+    if (row.status === 'PreSet') return `Newest: ${row.newestRelease ? row.newestRelease.slice(0, 7) : '—'}`;
+    return '';
+};
+
 export const countInclusion = (rows: CubeInclusionRow[]): Record<InclusionStatus, number> => {
-    const counts: Record<InclusionStatus, number> = { 'Yes': 0, 'Not Updated': 0, 'No': 0 };
+    const counts: Record<InclusionStatus, number> = { Yes: 0, HasSet: 0, NoSet: 0, PreSet: 0, No: 0 };
     for (const row of rows) counts[row.status]++;
     return counts;
 };
