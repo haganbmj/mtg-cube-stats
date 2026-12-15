@@ -163,7 +163,7 @@
                                 {{ opt.value }} &bull; {{ opt.count }}
                             </el-radio-button>
                         </el-radio-group>
-                        <el-table :data="filteredInclusionRows" height="400" size="small" row-key="key" class="inclusion-table">
+                        <el-table :data="filteredInclusionRows" max-height="400" size="small" row-key="key" class="inclusion-table">
                             <el-table-column prop="status" label="Included" :width="isMobile ? 100 : 120" sortable :sort-method="sortByStatus">
                                 <template #default="{ row }">
                                     <el-tag size="small" :type="statusTagType(row.status)" disable-transitions>{{ row.status }}</el-tag>
