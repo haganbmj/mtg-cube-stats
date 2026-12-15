@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCubeInclusionRows, buildCubeSetProfile, countInclusion, getCardFlagTags, getInclusionReason, getWordCountLabel } from './CardDetail';
+import { buildCubeInclusionRows, buildCubeSetProfile, countInclusion, getCardFlagTags, getInclusionFilterOptions, getInclusionReason, getWordCountLabel } from './CardDetail';
 
 describe('getCardFlagTags', () => {
     it('returns nothing for a plain card', () => {
@@ -80,6 +80,25 @@ describe('buildCubeInclusionRows', () => {
         expect(getInclusionReason(rows.noset, 'tla')).toBe('No TLA cards');
         expect(getInclusionReason(rows.pre, 'tla')).toBe('Newest: 2025-08');
         expect(getInclusionReason(rows.empty, 'tla')).toBe('Newest: —');
+    });
+});
+
+describe('getInclusionFilterOptions', () => {
+    const counts = { Yes: 3, HasSet: 0, NoSet: 0, PreSet: 0, No: 0 };
+
+    it('uses set-based filters when the card has a set and release date', () => {
+        expect(getInclusionFilterOptions({ ...counts, HasSet: 2, NoSet: 1, PreSet: 4 }, { setCode: 'tla', releaseDate: '2025-11-21' }))
+            .toEqual([
+                { value: 'Yes', label: 'Yes', count: 3 },
+                { value: 'HasSet', label: 'Has TLA', count: 2 },
+                { value: 'NoSet', label: 'No TLA', count: 1 },
+                { value: 'PreSet', label: 'Pre-TLA', count: 4 },
+            ]);
+    });
+
+    it('uses Yes/No for cards without a release date even when every cube includes them', () => {
+        expect(getInclusionFilterOptions(counts, { setCode: 'CUSTOM' }))
+            .toEqual([{ value: 'Yes', label: 'Yes', count: 3 }, { value: 'No', label: 'No', count: 0 }]);
     });
 });
 

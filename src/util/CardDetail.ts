@@ -123,3 +123,24 @@ export const countInclusion = (rows: CubeInclusionRow[]): Record<InclusionStatus
     for (const row of rows) counts[row.status]++;
     return counts;
 };
+
+export interface InclusionFilterOption {
+    value: InclusionStatus;
+    label: string;
+    count: number;
+}
+
+export const getInclusionFilterOptions = (
+    counts: Record<InclusionStatus, number>,
+    card: InclusionTarget,
+): InclusionFilterOption[] => {
+    const yes: InclusionFilterOption = { value: 'Yes', label: 'Yes', count: counts.Yes };
+    if (!card.setCode || !card.releaseDate) return [yes, { value: 'No', label: 'No', count: counts.No }];
+    const set = card.setCode.toUpperCase();
+    return [
+        yes,
+        { value: 'HasSet', label: `Has ${set}`, count: counts.HasSet },
+        { value: 'NoSet', label: `No ${set}`, count: counts.NoSet },
+        { value: 'PreSet', label: `Pre-${set}`, count: counts.PreSet },
+    ];
+};

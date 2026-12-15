@@ -161,7 +161,7 @@
                                 :key="opt.value"
                                 size="small"
                                 :type="inclusionFilter === opt.value ? 'primary' : 'default'"
-                                :disabled="opt.count === 0"
+                                :disabled="opt.count === 0 && inclusionFilter !== opt.value"
                                 @click="toggleInclusionFilter(opt.value, $event)"
                             >
                                 {{ opt.label }}<span class="filter-count">{{ opt.count }}</span>
@@ -232,7 +232,7 @@ import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
 import { frequencyDataReady, resolveCardCount, resolveCubeCount, initFrequencyData } from '../util/CubeCobraFrequency';
 import { getCardStats, initCardStats } from '../util/CubeCobraCardStats';
-import { buildCubeInclusionRows, buildCubeSetProfile, compareInclusionRows, countInclusion, getCardFlagTags, getInclusionReason, getWordCountLabel } from '../util/CardDetail';
+import { buildCubeInclusionRows, buildCubeSetProfile, compareInclusionRows, countInclusion, getCardFlagTags, getInclusionFilterOptions, getInclusionReason, getWordCountLabel } from '../util/CardDetail';
 import type { CubeInclusionRow, CubeSetProfile, InclusionStatus } from '../util/CardDetail';
 
 initFrequencyData();
@@ -349,21 +349,9 @@ const inclusionRows = computed(() => {
     return buildCubeInclusionRows(props.loadedCubes, activeCard.value.cubes, activeCard.value, cubeProfiles.value);
 });
 
-const inclusionFilterOptions = computed(() => {
-    const counts = countInclusion(inclusionRows.value);
-    const set = (activeCard.value?.setCode ?? '').toUpperCase();
-    const options: { value: InclusionStatus; label: string; count: number }[] = [{ value: 'Yes', label: 'Yes', count: counts.Yes }];
-    if (counts.No > 0) {
-        options.push({ value: 'No', label: 'No', count: counts.No });
-    } else {
-        options.push(
-            { value: 'HasSet', label: `Has ${set}`, count: counts.HasSet },
-            { value: 'NoSet', label: `No ${set}`, count: counts.NoSet },
-            { value: 'PreSet', label: `Pre-${set}`, count: counts.PreSet },
-        );
-    }
-    return options;
-});
+const inclusionFilterOptions = computed(() => activeCard.value
+    ? getInclusionFilterOptions(countInclusion(inclusionRows.value), activeCard.value)
+    : []);
 
 const filteredInclusionRows = computed(() => inclusionFilter.value === null
     ? inclusionRows.value
