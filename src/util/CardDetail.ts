@@ -26,8 +26,8 @@ export type InclusionStatus = 'Yes' | 'Not Updated' | 'No';
 
 export const INCLUSION_ORDER: Record<InclusionStatus, number> = {
     'Yes': 0,
-    'Not Updated': 1,
-    'No': 2,
+    'No': 1,
+    'Not Updated': 2,
 };
 
 export interface CubeInclusionRow {

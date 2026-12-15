@@ -38,9 +38,9 @@ describe('buildCubeInclusionRows', () => {
         expect(byKey).toEqual({ a: 'Yes', b: 'Not Updated', c: 'No', d: 'No' });
     });
 
-    it('orders by status (Yes, Not Updated, No) then name', () => {
+    it('orders by status (Yes, No, Not Updated) then name', () => {
         const rows = buildCubeInclusionRows(cubes, ['a'], '2025-06-01');
-        expect(rows.map(r => r.name)).toEqual(['Zeta', 'Alpha', 'Beta', 'Gamma']);
+        expect(rows.map(r => r.name)).toEqual(['Zeta', 'Beta', 'Gamma', 'Alpha']);
     });
 
     it('carries cube size from the card list', () => {

@@ -18,7 +18,6 @@
                         underline="never"
                     >
                         <span class="card-dialog-name">{{ activeCard.name }}</span>
-                        <el-icon class="el-icon--right"><Link /></el-icon>
                     </el-link>
                     <div class="card-dialog-title-tags">
                         <el-tooltip
@@ -55,13 +54,22 @@
                     </div>
                 </div>
                 <div class="card-dialog-subtitle">
-                    <span v-if="activeCard.setCode" class="card-set-info">
-                        <SetSymbol
-                            :setCode="activeCard.setCode"
-                            :setName="activeCard.setName"
-                            class="set-symbol-inline"
-                        />{{ activeCard.setCode.toUpperCase() }}<template v-if="activeCard.setName"> &mdash; {{ activeCard.setName }}</template>
-                    </span>
+                    <el-tooltip
+                        v-if="activeCard.setCode"
+                        :disabled="!setTypeLabel"
+                        :content="setTypeLabel"
+                        placement="bottom"
+                        :hide-after="50"
+                        :enterable="false"
+                    >
+                        <span class="card-set-info">
+                            <SetSymbol
+                                :setCode="activeCard.setCode"
+                                :setName="activeCard.setName"
+                                class="set-symbol-inline"
+                            />{{ activeCard.setCode.toUpperCase() }}<template v-if="activeCard.setName"> &mdash; {{ activeCard.setName }}</template>
+                        </span>
+                    </el-tooltip>
                     <span v-if="activeCard.releaseDate">&middot; {{ activeCard.releaseDate }}</span>
                 </div>
             </div>
@@ -152,7 +160,7 @@
                         <div class="section-label">Cubes</div>
                         <el-radio-group v-model="inclusionFilter" size="small" class="inclusion-filter">
                             <el-radio-button v-for="opt in inclusionFilterOptions" :key="opt.value" :value="opt.value">
-                                {{ opt.value }} {{ opt.count }}
+                                {{ opt.value }} &bull; {{ opt.count }}
                             </el-radio-button>
                         </el-radio-group>
                         <el-table :data="filteredInclusionRows" height="400" size="small" row-key="key" class="inclusion-table">
@@ -209,7 +217,6 @@
 import { computed, inject, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useWindowSize } from '@vueuse/core';
-import { Link } from '@element-plus/icons-vue';
 import { capitalizeFirstLetter, getRarityColor, formatPrice, normalizeSortName, castInensitiveSort } from '../util/HelperFunctions';
 import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
@@ -373,6 +380,10 @@ const inclusionRates = computed(() => {
 });
 
 const flagTags = computed(() => activeCard.value ? getCardFlagTags(activeCard.value) : []);
+const setTypeLabel = computed(() => {
+    const setType = activeCard.value?.setType;
+    return setType ? capitalizeFirstLetter(setType.replace(/_/g, ' ')) : '';
+});
 const displayRarity = computed(() => activeCard.value?.minRarity ?? activeCard.value?.rarity ?? null);
 const rarityDowngraded = computed(() => {
     const card = activeCard.value;
