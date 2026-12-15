@@ -164,9 +164,18 @@
                             </el-radio-button>
                         </el-radio-group>
                         <el-table :data="filteredInclusionRows" max-height="400" size="small" row-key="key" class="inclusion-table">
-                            <el-table-column prop="status" label="Included" :width="isMobile ? 100 : 120" sortable :sort-method="sortByStatus">
+                            <el-table-column prop="status" label="Included" width="95" sortable :sort-method="sortByStatus">
                                 <template #default="{ row }">
-                                    <el-tag size="small" :type="statusTagType(row.status)" disable-transitions>{{ row.status }}</el-tag>
+                                    <el-tooltip
+                                        v-if="row.status === 'Not Updated'"
+                                        content="Not Updated since release"
+                                        placement="top"
+                                        :hide-after="50"
+                                        :enterable="false"
+                                    >
+                                        <el-tag size="small" :type="statusTagType(row.status)" disable-transitions>N/U</el-tag>
+                                    </el-tooltip>
+                                    <el-tag v-else size="small" :type="statusTagType(row.status)" disable-transitions>{{ row.status }}</el-tag>
                                 </template>
                             </el-table-column>
                             <el-table-column prop="name" label="Cube" :min-width="isMobile ? 120 : 180" sortable :sort-method="sortByName">
