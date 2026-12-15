@@ -46,6 +46,20 @@
                     <el-tooltip :content="fullLastModified" placement="top" :hide-after="50" :enterable="false" :disabled="!fullLastModified">
                         <span class="cube-detail-meta-item">Modified: <strong>{{ formattedLastModified }}</strong></span>
                     </el-tooltip>
+                    <el-tooltip
+                        v-if="mostRecentSet"
+                        :content="mostRecentSetTooltip"
+                        placement="top"
+                        :hide-after="50"
+                        :enterable="false"
+                    >
+                        <span class="cube-detail-meta-item">
+                            Most Recent Set:
+                            <strong class="most-recent-set">
+                                <SetSymbol :setCode="mostRecentSet.setCode" :setName="mostRecentSet.setName" />{{ mostRecentSet.setCode.toUpperCase() }}
+                            </strong>
+                        </span>
+                    </el-tooltip>
                     <span class="cube-detail-meta-item" v-if="(activeCube.stats?.assumedCategories || []).length">
                         Categories:
                         <el-tooltip
@@ -812,6 +826,7 @@ import { getTokens } from '../util/CubeFunctions';
 import { complexityBreakdownHtml } from '../util/Complexity';
 import { filterMode, visualColumnCount } from '../util/CubeListDisplayPrefs';
 import { getCategoryTagColor, getCategoryTooltip } from '../util/CubeCategories';
+import { getMostRecentSet } from '../util/CardDetail';
 import { listCachedSnapshots, evictCube } from '../util/CubeCache';
 import type { CachedCube } from '../util/CubeCache';
 import ManaValueChart from './charts/basic/ManaValueChart.vue';
@@ -822,6 +837,7 @@ import RarityDistributionChart from './charts/distributions/RarityDistributionCh
 import LegalityDistributionChart from './charts/distributions/LegalityDistributionChart.vue';
 import KeywordTable from './KeywordTable.vue';
 import SetNameTable from './SetNameTable.vue';
+import SetSymbol from './SetSymbol.vue';
 import StatCmpIndicator from './StatCmpIndicator.vue';
 import SimilarCubesTable from './SimilarCubesTable.vue';
 import CubeHistoryTimeline from './CubeHistoryTimeline.vue';
@@ -1220,6 +1236,13 @@ const activeCubeComparisons = computed((): Record<string, ComparisonResult | nul
     };
 });
 
+const mostRecentSet = computed(() => getMostRecentSet(activeCubeCards.value));
+const mostRecentSetTooltip = computed(() => {
+    const set = mostRecentSet.value;
+    if (!set) return '';
+    return `${set.setName ?? set.setCode.toUpperCase()} · Released ${set.releaseDate}`;
+});
+
 const formattedLastModified = computed(() => {
     const ts = activeCube.value?.lastModified;
     if (!ts) return 'N/A';
@@ -1453,6 +1476,12 @@ const totalUniqueTokenCount = computed(() => {
     align-items: center;
     gap: 4px;
     white-space: nowrap;
+}
+
+.most-recent-set {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .cube-detail-meta-item strong {

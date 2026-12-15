@@ -129,9 +129,6 @@
                         <div v-if="wordCountLabel" class="word-count">{{ wordCountLabel }}</div>
                     </div>
 
-                    <div v-if="layoutTag" class="tag-list card-flag-tags">
-                        <el-tag size="small" class="custom-color-tag" :color="LAYOUT_TAG_COLOR" disable-transitions>{{ layoutTag }}</el-tag>
-                    </div>
                 </el-col>
 
                 <!-- Card Details Column -->
@@ -157,25 +154,42 @@
                     </div>
 
                     <div class="detail-section">
-                        <div class="section-label">Cubes</div>
-                        <el-radio-group v-model="inclusionFilter" size="small" class="inclusion-filter">
-                            <el-radio-button v-for="opt in inclusionFilterOptions" :key="opt.value" :value="opt.value">
-                                {{ opt.value }} <span class="filter-bullet">&bull;</span> {{ opt.count }}
-                            </el-radio-button>
-                        </el-radio-group>
-                        <el-table :data="filteredInclusionRows" max-height="400" size="small" row-key="key" class="inclusion-table">
-                            <el-table-column prop="status" label="Incl." width="70" sortable :sort-method="sortByStatus">
-                                <template #default="{ row }">
-                                    <el-tooltip
-                                        v-if="row.status === 'Not Updated'"
-                                        content="Not Updated since release"
-                                        placement="top"
-                                        :hide-after="50"
-                                        :enterable="false"
+                        <div class="inclusion-filter">
+                            <div class="inclusion-filter-group">
+                                <div class="section-label">Cube Inclusions</div>
+                                <el-button-group>
+                                    <el-button
+                                        v-for="opt in inclusionFilterOptions.inclusion"
+                                        :key="opt.value"
+                                        size="small"
+                                        :type="inclusionFilter === opt.value ? 'primary' : 'default'"
+                                        :disabled="opt.count === 0 && inclusionFilter !== opt.value"
+                                        @click="toggleInclusionFilter(opt.value, $event)"
                                     >
-                                        <el-tag size="small" :type="statusTagType(row.status)" disable-transitions>N/U</el-tag>
-                                    </el-tooltip>
-                                    <el-tag v-else size="small" :type="statusTagType(row.status)" disable-transitions>{{ row.status }}</el-tag>
+                                        {{ opt.label }}<span class="filter-count">{{ opt.count }}</span>
+                                    </el-button>
+                                </el-button-group>
+                            </div>
+                            <div v-if="inclusionFilterOptions.reasons.length > 0" class="inclusion-filter-group inclusion-filter-reasons">
+                                <div class="section-label">Exclusion Qualifier</div>
+                                <el-button-group>
+                                    <el-button
+                                        v-for="opt in inclusionFilterOptions.reasons"
+                                        :key="opt.value"
+                                        size="small"
+                                        :type="inclusionFilter === opt.value ? 'primary' : 'default'"
+                                        :disabled="opt.count === 0 && inclusionFilter !== opt.value"
+                                        @click="toggleInclusionFilter(opt.value, $event)"
+                                    >
+                                        {{ opt.label }}<span class="filter-count">{{ opt.count }}</span>
+                                    </el-button>
+                                </el-button-group>
+                            </div>
+                        </div>
+                        <el-table :data="filteredInclusionRows" max-height="400" size="small" row-key="key" class="inclusion-table">
+                            <el-table-column prop="status" label="Incl." width="70" sortable :sort-method="sortByIncluded">
+                                <template #default="{ row }">
+                                    <el-tag size="small" :type="row.status === 'Yes' ? 'success' : 'info'" disable-transitions>{{ row.status === 'Yes' ? 'Yes' : 'No' }}</el-tag>
                                 </template>
                             </el-table-column>
                             <el-table-column prop="name" label="Cube" :min-width="isMobile ? 120 : 180" sortable :sort-method="sortByName">
@@ -184,13 +198,19 @@
                                 </template>
                             </el-table-column>
                             <el-table-column v-if="!isMobile" prop="owner" label="Owner" min-width="110" sortable :sort-method="sortByOwner" />
-                            <el-table-column prop="size" label="Cards" :width="isMobile ? 70 : 80" align="right" sortable />
-                            <el-table-column v-if="!isMobile" prop="lastModified" label="Last Updated" width="120" sortable :sort-method="sortByModified">
+                            <el-table-column v-if="!isMobile" prop="size" label="Cards" width="80" align="right" sortable />
+                            <el-table-column prop="newestRelease" label="Qualifier" :width="isMobile ? 110 : 120" sortable :sort-method="compareInclusionRows">
                                 <template #default="{ row }">
-                                    <el-tooltip v-if="row.lastModified" :content="fullTimestamp(row.lastModified)" placement="top" :hide-after="50" :enterable="false">
-                                        <span>{{ shortDate(row.lastModified) }}</span>
+                                    <el-tooltip
+                                        v-if="getInclusionReason(row, activeCard.setCode)"
+                                        :content="reasonTooltip(row)"
+                                        placement="top"
+                                        :hide-after="50"
+                                        :enterable="false"
+                                    >
+                                        <span class="inclusion-reason">{{ getInclusionReason(row, activeCard.setCode) }}</span>
                                     </el-tooltip>
-                                    <span v-else>&mdash;</span>
+                                    <span v-else />
                                 </template>
                             </el-table-column>
                         </el-table>
@@ -231,8 +251,8 @@ import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
 import { frequencyDataReady, resolveCardCount, resolveCubeCount, initFrequencyData } from '../util/CubeCobraFrequency';
 import { getCardStats, initCardStats } from '../util/CubeCobraCardStats';
-import { buildCubeInclusionRows, countInclusion, getCardFlagTags, getLayoutTag, getWordCountLabel, INCLUSION_ORDER } from '../util/CardDetail';
-import type { CubeInclusionRow, InclusionStatus } from '../util/CardDetail';
+import { buildCubeInclusionRows, buildCubeSetProfile, compareInclusionRows, countInclusion, getCardFlagTags, getInclusionFilterOptions, getInclusionReason, getWordCountLabel, matchesInclusionFilter } from '../util/CardDetail';
+import type { CubeInclusionRow, CubeSetProfile, InclusionFilter } from '../util/CardDetail';
 
 initFrequencyData();
 initCardStats();
@@ -325,46 +345,55 @@ watch(activeCard, () => {
     showFront.value = true;
 });
 
-type InclusionFilter = 'All' | InclusionStatus;
-const inclusionFilter = ref<InclusionFilter>('All');
+const inclusionFilter = ref<InclusionFilter | null>(null);
 
 watch(() => props.oracleId, () => {
-    inclusionFilter.value = 'All';
+    inclusionFilter.value = null;
+});
+
+const toggleInclusionFilter = (value: InclusionFilter, event: MouseEvent) => {
+    inclusionFilter.value = inclusionFilter.value === value ? null : value;
+    // Element Plus focus styling mimics the selected state, so drop focus after a pointer click.
+    if (event.detail > 0) (event.currentTarget as HTMLElement | null)?.blur();
+};
+
+const cubeProfiles = computed(() => {
+    const profiles: Record<string, CubeSetProfile> = {};
+    for (const [key, cube] of Object.entries(props.loadedCubes)) profiles[key] = buildCubeSetProfile(cube.cards);
+    return profiles;
 });
 
 const inclusionRows = computed(() => {
     if (!activeCard.value) return [];
-    return buildCubeInclusionRows(props.loadedCubes, activeCard.value.cubes, activeCard.value.releaseDate);
+    return buildCubeInclusionRows(props.loadedCubes, activeCard.value.cubes, activeCard.value, cubeProfiles.value);
 });
 
-const inclusionFilterOptions = computed(() => {
-    const counts = countInclusion(inclusionRows.value);
-    return [
-        { value: 'All' as const, count: inclusionRows.value.length },
-        { value: 'Yes' as const, count: counts['Yes'] },
-        { value: 'No' as const, count: counts['No'] },
-        { value: 'Not Updated' as const, count: counts['Not Updated'] },
-    ];
-});
+const inclusionFilterOptions = computed(() => activeCard.value
+    ? getInclusionFilterOptions(countInclusion(inclusionRows.value), activeCard.value)
+    : { inclusion: [], reasons: [] });
 
-const filteredInclusionRows = computed(() => inclusionFilter.value === 'All'
-    ? inclusionRows.value
-    : inclusionRows.value.filter(row => row.status === inclusionFilter.value));
+const filteredInclusionRows = computed(() => inclusionRows.value.filter(row => matchesInclusionFilter(row.status, inclusionFilter.value)));
 
-const statusTagType = (status: InclusionStatus) => {
-    if (status === 'Yes') return 'success';
-    if (status === 'Not Updated') return 'warning';
-    return 'info';
-};
-
-const sortByStatus = (a: CubeInclusionRow, b: CubeInclusionRow) => INCLUSION_ORDER[a.status] - INCLUSION_ORDER[b.status];
+const sortByIncluded = (a: CubeInclusionRow, b: CubeInclusionRow) => Number(a.status !== 'Yes') - Number(b.status !== 'Yes');
 const sortByName = (a: CubeInclusionRow, b: CubeInclusionRow) => castInensitiveSort(normalizeSortName(a.name), normalizeSortName(b.name));
 const sortByOwner = (a: CubeInclusionRow, b: CubeInclusionRow) => castInensitiveSort(a.owner, b.owner);
-const toTime = (value?: string | number) => (value == null ? 0 : new Date(value).getTime());
-const sortByModified = (a: CubeInclusionRow, b: CubeInclusionRow) => toTime(a.lastModified) - toTime(b.lastModified);
 
 const shortDate = (value: string | number) => new Date(value).toISOString().slice(0, 10);
-const fullTimestamp = (value: string | number) => new Date(value).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'long', timeZone: 'UTC' });
+
+const reasonTooltip = (row: CubeInclusionRow) => {
+    const card = activeCard.value;
+    let detail = '';
+    if (row.status === 'HasSet') {
+        detail = `Has ${row.setCardCount} ${row.setCardCount === 1 ? 'card' : 'cards'} from ${card?.setName ?? card?.setCode}`;
+    } else if (row.status === 'NoSet') {
+        detail = `Has cards released since ${card?.setName ?? card?.setCode}, but none from it`;
+    } else if (row.status === 'PreSet') {
+        detail = row.newestRelease
+            ? `Newest card released ${row.newestRelease}, before this card (${card?.releaseDate})`
+            : 'No dated cards';
+    }
+    return row.lastModified ? `${detail} · Last updated ${shortDate(row.lastModified)}` : detail;
+};
 
 const GLOBAL_RATE_CATEGORIES = [
     { label: 'All Cubes', value: 'total' },
@@ -398,7 +427,6 @@ const rarityDowngraded = computed(() => {
     const card = activeCard.value;
     return !!card?.minRarity && !!card.rarity && card.minRarity !== card.rarity;
 });
-const layoutTag = computed(() => activeCard.value ? getLayoutTag(activeCard.value) : null);
 const wordCountLabel = computed(() => activeCard.value ? getWordCountLabel(activeCard.value) : null);
 
 const statStrip = computed(() => {
@@ -429,7 +457,6 @@ const FLAG_TAG_COLORS: Record<string, string> = {
     'Universes Beyond': '#a3306b',
     'Supplemental': '#94512a',
 };
-const LAYOUT_TAG_COLOR = '#2a6b6f';
 
 const getFlagTagColor = (flag: string) => FLAG_TAG_COLORS[flag];
 
@@ -545,10 +572,6 @@ const getGameTagColor = (game: string) => {
     color: var(--el-text-color-secondary);
 }
 
-.card-flag-tags {
-    margin-top: 12px;
-}
-
 .tag-list {
     display: flex;
     flex-wrap: wrap;
@@ -652,12 +675,48 @@ const getGameTagColor = (game: string) => {
 }
 
 .inclusion-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
     margin-bottom: 8px;
 }
 
-.filter-bullet {
+.inclusion-filter-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.inclusion-filter-group .section-label {
+    margin-bottom: 4px;
+}
+
+.inclusion-filter-reasons {
+    margin-left: auto;
+    align-items: flex-end;
+}
+
+@media (max-width: 767px) {
+    .inclusion-filter-reasons {
+        margin-left: 0;
+        align-items: flex-start;
+    }
+}
+
+.inclusion-filter .el-button--default:hover {
+    background-color: var(--el-fill-color-light);
+    border-color: var(--el-border-color);
+    color: var(--el-text-color-primary);
+}
+
+.filter-count {
+    margin-left: 6px;
     font-weight: 300;
-    opacity: 0.45;
+    opacity: 0.65;
+}
+
+.inclusion-reason {
+    color: var(--el-text-color-secondary);
 }
 
 .oracle-text {
