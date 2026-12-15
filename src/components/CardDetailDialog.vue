@@ -29,18 +29,16 @@
                             :hide-after="50"
                             :enterable="false"
                         >
-                            <el-tag
-                                size="small"
-                                type="info"
-                                :class="{ 'custom-color-tag': getRarityColor(displayRarity) }"
-                                :color="getRarityColor(displayRarity)"
-                                disable-transitions
-                            >
-                                <span class="rarity-tag-content">
-                                    <el-icon v-if="rarityDowngraded" aria-label="Downshifted from original rarity"><Bottom /></el-icon>
-                                    {{ capitalizeFirstLetter(displayRarity) }}
-                                </span>
-                            </el-tag>
+                            <span class="rarity-tag-content">
+                                <StatCmpIndicator v-if="rarityDowngraded" comparison="low" aria-label="Downshifted from original rarity" />
+                                <el-tag
+                                    size="small"
+                                    type="info"
+                                    :class="{ 'custom-color-tag': getRarityColor(displayRarity) }"
+                                    :color="getRarityColor(displayRarity)"
+                                    disable-transitions
+                                >{{ capitalizeFirstLetter(displayRarity) }}</el-tag>
+                            </span>
                         </el-tooltip>
                         <el-tag
                             v-for="flag in flagTags"
@@ -209,7 +207,7 @@
 import { computed, inject, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useWindowSize } from '@vueuse/core';
-import { Bottom, Link } from '@element-plus/icons-vue';
+import { Link } from '@element-plus/icons-vue';
 import { capitalizeFirstLetter, getRarityColor, formatPrice, normalizeSortName, castInensitiveSort } from '../util/HelperFunctions';
 import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
@@ -225,6 +223,7 @@ import { cubeCobraCubeUrl, scryfallCardUrl } from '../util/ExternalLinks';
 import type { Cube, CubeOverviewRow } from '../types';
 import { openCubeDetailDialogKey } from '../types/injectionKeys';
 import SetSymbol from './SetSymbol.vue';
+import StatCmpIndicator from './StatCmpIndicator.vue';
 
 const props = defineProps({
     visible: {
