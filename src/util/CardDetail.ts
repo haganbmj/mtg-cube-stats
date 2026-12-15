@@ -29,18 +29,21 @@ export const INCLUSION_ORDER: Record<InclusionStatus, number> = {
 };
 
 export interface CubeSetProfile {
-    setCodes: Set<string>;
+    setCounts: Map<string, number>;
     newestRelease?: string;
 }
 
 export const buildCubeSetProfile = (cards: Pick<CubeCard, 'setCode' | 'releaseDate'>[]): CubeSetProfile => {
-    const setCodes = new Set<string>();
+    const setCounts = new Map<string, number>();
     let newestRelease: string | undefined;
     for (const card of cards) {
-        if (card.setCode) setCodes.add(card.setCode.toLowerCase());
+        if (card.setCode) {
+            const code = card.setCode.toLowerCase();
+            setCounts.set(code, (setCounts.get(code) ?? 0) + 1);
+        }
         if (card.releaseDate && (!newestRelease || card.releaseDate > newestRelease)) newestRelease = card.releaseDate;
     }
-    return { setCodes, newestRelease };
+    return { setCounts, newestRelease };
 };
 
 export interface CubeInclusionRow {
@@ -53,6 +56,7 @@ export interface CubeInclusionRow {
     baseCubeId?: string;
     snapshotDate?: number;
     newestRelease?: string;
+    setCardCount: number;
     status: InclusionStatus;
 }
 
@@ -69,7 +73,7 @@ interface InclusionTarget {
 const resolveStatus = (included: boolean, profile: CubeSetProfile, target: InclusionTarget): InclusionStatus => {
     if (included) return 'Yes';
     if (!target.setCode || !target.releaseDate) return 'No';
-    if (profile.setCodes.has(target.setCode.toLowerCase())) return 'HasSet';
+    if (profile.setCounts.has(target.setCode.toLowerCase())) return 'HasSet';
     if (profile.newestRelease && profile.newestRelease >= target.releaseDate) return 'NoSet';
     return 'PreSet';
 };
@@ -105,6 +109,7 @@ export const buildCubeInclusionRows = (
                 baseCubeId: cube.baseCubeId,
                 snapshotDate: cube.snapshotDate,
                 newestRelease: profile.newestRelease,
+                setCardCount: target.setCode ? profile.setCounts.get(target.setCode.toLowerCase()) ?? 0 : 0,
                 status: resolveStatus(included.has(key), profile, target),
             };
         })
@@ -113,6 +118,7 @@ export const buildCubeInclusionRows = (
 };
 
 export const getInclusionReason = (row: Pick<CubeInclusionRow, 'status' | 'newestRelease'>, setCode?: string): string => {
+    if (row.status === 'HasSet') return `Has ${(setCode ?? '').toUpperCase()} cards`;
     if (row.status === 'NoSet') return `No ${(setCode ?? '').toUpperCase()} cards`;
     if (row.status === 'PreSet') return `Newest: ${row.newestRelease ? row.newestRelease.slice(0, 7) : '—'}`;
     return '';

@@ -378,7 +378,9 @@ const shortDate = (value: string | number) => new Date(value).toISOString().slic
 const reasonTooltip = (row: CubeInclusionRow) => {
     const card = activeCard.value;
     let detail = '';
-    if (row.status === 'NoSet') {
+    if (row.status === 'HasSet') {
+        detail = `Has ${row.setCardCount} ${row.setCardCount === 1 ? 'card' : 'cards'} from ${card?.setName ?? card?.setCode}`;
+    } else if (row.status === 'NoSet') {
         detail = `Has cards released since ${card?.setName ?? card?.setCode}, but none from it`;
     } else if (row.status === 'PreSet') {
         detail = row.newestRelease
@@ -676,6 +678,12 @@ const getGameTagColor = (game: string) => {
 
 .inclusion-filter-reasons {
     margin-left: auto;
+}
+
+@media (max-width: 767px) {
+    .inclusion-filter-reasons {
+        margin-left: 0;
+    }
 }
 
 .inclusion-filter .el-button--default:hover {

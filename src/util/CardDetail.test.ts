@@ -13,13 +13,14 @@ describe('getCardFlagTags', () => {
 });
 
 describe('buildCubeSetProfile', () => {
-    it('collects lowercased set codes and the newest release date', () => {
+    it('counts cards per lowercased set code and finds the newest release date', () => {
         const profile = buildCubeSetProfile([
             { setCode: 'TLA', releaseDate: '2025-11-21' },
             { setCode: 'lea', releaseDate: '1993-08-05' },
+            { setCode: 'tla', releaseDate: '2025-11-21' },
             { setCode: undefined, releaseDate: undefined },
         ]);
-        expect([...profile.setCodes].sort()).toEqual(['lea', 'tla']);
+        expect(Object.fromEntries(profile.setCounts)).toEqual({ lea: 1, tla: 2 });
         expect(profile.newestRelease).toBe('2025-11-21');
     });
 });
@@ -58,9 +59,9 @@ describe('buildCubeInclusionRows', () => {
     });
 
     it('uses precomputed profiles when provided', () => {
-        const profiles = { noset: { setCodes: new Set(['tla']), newestRelease: '2026-01-01' } };
+        const profiles = { noset: { setCounts: new Map([['tla', 3]]), newestRelease: '2026-01-01' } };
         const rows = buildCubeInclusionRows({ noset: cubes.noset }, [], target, profiles);
-        expect(rows[0].status).toBe('HasSet');
+        expect(rows[0]).toMatchObject({ status: 'HasSet', setCardCount: 3 });
     });
 
     it('carries cube size, newest release and snapshot fields', () => {
@@ -76,7 +77,7 @@ describe('buildCubeInclusionRows', () => {
     it('labels reasons factually', () => {
         const rows = Object.fromEntries(buildCubeInclusionRows(cubes, ['yes'], target).map(r => [r.key, r]));
         expect(getInclusionReason(rows.yes, 'tla')).toBe('');
-        expect(getInclusionReason(rows.has, 'tla')).toBe('');
+        expect(getInclusionReason(rows.has, 'tla')).toBe('Has TLA cards');
         expect(getInclusionReason(rows.noset, 'tla')).toBe('No TLA cards');
         expect(getInclusionReason(rows.pre, 'tla')).toBe('Newest: 2025-08');
         expect(getInclusionReason(rows.empty, 'tla')).toBe('Newest: —');
