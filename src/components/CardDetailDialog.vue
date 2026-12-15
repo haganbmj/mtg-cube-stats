@@ -10,15 +10,50 @@
     >
         <template #header>
             <div v-if="activeCard" class="card-dialog-header">
-                <el-link
-                    :href="scryfallCardUrl(activeCard)"
-                    target="_blank"
-                    type="default"
-                    underline="never"
-                >
-                    <span class="card-dialog-name">{{ activeCard.name }}</span>
-                    <el-icon class="el-icon--right"><Link /></el-icon>
-                </el-link>
+                <div class="card-dialog-title-row">
+                    <el-link
+                        :href="scryfallCardUrl(activeCard)"
+                        target="_blank"
+                        type="default"
+                        underline="never"
+                    >
+                        <span class="card-dialog-name">{{ activeCard.name }}</span>
+                        <el-icon class="el-icon--right"><Link /></el-icon>
+                    </el-link>
+                    <div class="card-dialog-title-tags">
+                        <el-tooltip
+                            v-if="displayRarity"
+                            :disabled="!rarityDowngraded"
+                            :content="'Originally ' + capitalizeFirstLetter(activeCard.rarity ?? '')"
+                            placement="bottom"
+                            :hide-after="50"
+                            :enterable="false"
+                        >
+                            <el-tag
+                                size="small"
+                                type="info"
+                                :class="{ 'custom-color-tag': getRarityColor(displayRarity) }"
+                                :color="getRarityColor(displayRarity)"
+                                disable-transitions
+                            >
+                                <span class="rarity-tag-content">
+                                    <el-icon v-if="rarityDowngraded" aria-label="Downshifted from original rarity"><Bottom /></el-icon>
+                                    {{ capitalizeFirstLetter(displayRarity) }}
+                                </span>
+                            </el-tag>
+                        </el-tooltip>
+                        <el-tag
+                            v-for="flag in flagTags"
+                            :key="flag"
+                            size="small"
+                            class="custom-color-tag"
+                            :color="getFlagTagColor(flag)"
+                            disable-transitions
+                        >
+                            {{ flag }}
+                        </el-tag>
+                    </div>
+                </div>
                 <div class="card-dialog-subtitle">
                     <span v-if="activeCard.setCode" class="card-set-info">
                         <SetSymbol
@@ -28,38 +63,6 @@
                         />{{ activeCard.setCode.toUpperCase() }}<template v-if="activeCard.setName"> &mdash; {{ activeCard.setName }}</template>
                     </span>
                     <span v-if="activeCard.releaseDate">&middot; {{ activeCard.releaseDate }}</span>
-                    <el-tag
-                        v-for="flag in flagTags"
-                        :key="flag"
-                        size="small"
-                        class="custom-color-tag"
-                        :color="getFlagTagColor(flag)"
-                        disable-transitions
-                    >
-                        {{ flag }}
-                    </el-tag>
-                </div>
-                <div v-if="displayRarity" class="card-dialog-subtitle">
-                    <el-tooltip
-                        :disabled="!rarityDowngraded"
-                        :content="'Originally ' + capitalizeFirstLetter(activeCard.rarity ?? '')"
-                        placement="bottom"
-                        :hide-after="50"
-                        :enterable="false"
-                    >
-                        <el-tag
-                            size="small"
-                            type="info"
-                            :class="{ 'custom-color-tag': getRarityColor(displayRarity) }"
-                            :color="getRarityColor(displayRarity)"
-                            disable-transitions
-                        >
-                            <span class="rarity-tag-content">
-                                <el-icon v-if="rarityDowngraded" aria-label="Downshifted from original rarity"><Bottom /></el-icon>
-                                {{ capitalizeFirstLetter(displayRarity) }}
-                            </span>
-                        </el-tag>
-                    </el-tooltip>
                 </div>
             </div>
         </template>
@@ -67,7 +70,7 @@
         <template v-if="activeCard">
             <el-row :gutter="20">
                 <!-- Card Image Column -->
-                <el-col :span="8" :xs="24" :sm="10" :md="8">
+                <el-col :span="8" :xs="24" :sm="10" :md="8" class="card-image-col">
                     <div style="text-align: center;">
                         <el-image
                             :src="showFront ? activeCard.urlFront : activeCard.urlBack"
@@ -83,27 +86,24 @@
                         </div>
                     </div>
 
-                    <div class="card-meta">
-                        <div v-if="(activeCard.games ?? []).length > 0" class="inline-line">
-                            <span class="section-label">Games</span>
-                            <el-tag
-                                v-for="game in (activeCard.games ?? [])"
-                                :key="game"
-                                size="small"
-                                type="info"
-                                :class="{ 'custom-color-tag': getGameTagColor(game) }"
-                                :color="getGameTagColor(game)"
-                                disable-transitions
-                            >
-                                {{ game }}
-                            </el-tag>
-                        </div>
+                    <div v-if="(activeCard.games ?? []).length > 0" class="tag-list card-games">
+                        <el-tag
+                            v-for="game in (activeCard.games ?? [])"
+                            :key="game"
+                            size="small"
+                            type="info"
+                            :class="{ 'custom-color-tag': getGameTagColor(game) }"
+                            :color="getGameTagColor(game)"
+                            disable-transitions
+                        >
+                            {{ game }}
+                        </el-tag>
+                    </div>
 
-                        <div v-if="wordCountLabel" class="inline-line word-count-meta">
-                            <span class="section-label">Words</span>
-                            <span>{{ activeCard.oracleTextWordCountMinusParen }}</span>
-                            <span v-if="activeCard.oracleTextWordCount != null" class="cell-secondary">{{ activeCard.oracleTextWordCount }} incl. reminder</span>
-                        </div>
+                    <div v-if="wordCountLabel" class="inline-line word-count-meta">
+                        <span class="section-label">Words</span>
+                        <span>{{ activeCard.oracleTextWordCountMinusParen }}</span>
+                        <span v-if="activeCard.oracleTextWordCount != null" class="cell-secondary">{{ activeCard.oracleTextWordCount }} incl. reminder</span>
                     </div>
 
                     <div class="card-text-block">
@@ -441,6 +441,20 @@ const getGameTagColor = (game: string) => {
     gap: 4px;
 }
 
+.card-dialog-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+}
+
+.card-dialog-title-tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 .card-dialog-subtitle {
     display: flex;
     align-items: center;
@@ -466,8 +480,12 @@ const getGameTagColor = (game: string) => {
         display: none;
     }
 
-    .tag-list.card-flag-tags {
-        margin: 0 0 16px;
+    .inline-line.word-count-meta {
+        margin-top: 12px;
+    }
+
+    .card-image-col {
+        padding-bottom: 16px;
     }
 }
 
@@ -477,11 +495,13 @@ const getGameTagColor = (game: string) => {
     }
 }
 
-.card-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 12px 0 16px;
+.card-games {
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.card-text-block {
+    margin-top: 16px;
 }
 
 .card-type-row {
