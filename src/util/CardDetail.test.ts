@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCubeInclusionRows, buildCubeSetProfile, countInclusion, getCardFlagTags, getInclusionFilterOptions, getInclusionReason, getWordCountLabel } from './CardDetail';
+import { buildCubeInclusionRows, buildCubeSetProfile, countInclusion, getCardFlagTags, getInclusionFilterOptions, getInclusionReason, getWordCountLabel, matchesInclusionFilter } from './CardDetail';
 
 describe('getCardFlagTags', () => {
     it('returns nothing for a plain card', () => {
@@ -84,21 +84,35 @@ describe('buildCubeInclusionRows', () => {
 });
 
 describe('getInclusionFilterOptions', () => {
-    const counts = { Yes: 3, HasSet: 0, NoSet: 0, PreSet: 0, No: 0 };
+    const counts = { Yes: 3, HasSet: 2, NoSet: 1, PreSet: 4, No: 0 };
 
-    it('uses set-based filters when the card has a set and release date', () => {
-        expect(getInclusionFilterOptions({ ...counts, HasSet: 2, NoSet: 1, PreSet: 4 }, { setCode: 'tla', releaseDate: '2025-11-21' }))
-            .toEqual([
-                { value: 'Yes', label: 'Yes', count: 3 },
+    it('splits Yes/No from set-based reason filters', () => {
+        expect(getInclusionFilterOptions(counts, { setCode: 'tla', releaseDate: '2025-11-21' })).toEqual({
+            inclusion: [{ value: 'Yes', label: 'Yes', count: 3 }, { value: 'No', label: 'No', count: 7 }],
+            reasons: [
                 { value: 'HasSet', label: 'Has TLA', count: 2 },
                 { value: 'NoSet', label: 'No TLA', count: 1 },
                 { value: 'PreSet', label: 'Pre-TLA', count: 4 },
-            ]);
+            ],
+        });
     });
 
-    it('uses Yes/No for cards without a release date even when every cube includes them', () => {
-        expect(getInclusionFilterOptions(counts, { setCode: 'CUSTOM' }))
-            .toEqual([{ value: 'Yes', label: 'Yes', count: 3 }, { value: 'No', label: 'No', count: 0 }]);
+    it('omits reason filters for cards without a release date', () => {
+        const result = getInclusionFilterOptions({ Yes: 3, HasSet: 0, NoSet: 0, PreSet: 0, No: 0 }, { setCode: 'CUSTOM' });
+        expect(result).toEqual({ inclusion: [{ value: 'Yes', label: 'Yes', count: 3 }, { value: 'No', label: 'No', count: 0 }], reasons: [] });
+    });
+});
+
+describe('matchesInclusionFilter', () => {
+    it('treats No as every non-included status', () => {
+        expect(['HasSet', 'NoSet', 'PreSet', 'No'].every(status => matchesInclusionFilter(status as never, 'No'))).toBe(true);
+        expect(matchesInclusionFilter('Yes', 'No')).toBe(false);
+    });
+
+    it('matches reason filters exactly and passes everything when unset', () => {
+        expect(matchesInclusionFilter('NoSet', 'NoSet')).toBe(true);
+        expect(matchesInclusionFilter('PreSet', 'NoSet')).toBe(false);
+        expect(matchesInclusionFilter('Yes', null)).toBe(true);
     });
 });
 

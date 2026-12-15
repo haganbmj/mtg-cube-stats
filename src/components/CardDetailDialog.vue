@@ -155,18 +155,32 @@
 
                     <div class="detail-section">
                         <div class="section-label">Cubes</div>
-                        <el-button-group class="inclusion-filter">
-                            <el-button
-                                v-for="opt in inclusionFilterOptions"
-                                :key="opt.value"
-                                size="small"
-                                :type="inclusionFilter === opt.value ? 'primary' : 'default'"
-                                :disabled="opt.count === 0 && inclusionFilter !== opt.value"
-                                @click="toggleInclusionFilter(opt.value, $event)"
-                            >
-                                {{ opt.label }}<span class="filter-count">{{ opt.count }}</span>
-                            </el-button>
-                        </el-button-group>
+                        <div class="inclusion-filter">
+                            <el-button-group v-if="inclusionFilterOptions.inclusion.length > 0">
+                                <el-button
+                                    v-for="opt in inclusionFilterOptions.inclusion"
+                                    :key="opt.value"
+                                    size="small"
+                                    :type="inclusionFilter === opt.value ? 'primary' : 'default'"
+                                    :disabled="opt.count === 0 && inclusionFilter !== opt.value"
+                                    @click="toggleInclusionFilter(opt.value, $event)"
+                                >
+                                    {{ opt.label }}<span class="filter-count">{{ opt.count }}</span>
+                                </el-button>
+                            </el-button-group>
+                            <el-button-group v-if="inclusionFilterOptions.reasons.length > 0" class="inclusion-filter-reasons">
+                                <el-button
+                                    v-for="opt in inclusionFilterOptions.reasons"
+                                    :key="opt.value"
+                                    size="small"
+                                    :type="inclusionFilter === opt.value ? 'primary' : 'default'"
+                                    :disabled="opt.count === 0 && inclusionFilter !== opt.value"
+                                    @click="toggleInclusionFilter(opt.value, $event)"
+                                >
+                                    {{ opt.label }}<span class="filter-count">{{ opt.count }}</span>
+                                </el-button>
+                            </el-button-group>
+                        </div>
                         <el-table :data="filteredInclusionRows" max-height="400" size="small" row-key="key" class="inclusion-table">
                             <el-table-column prop="status" label="Incl." width="70" sortable :sort-method="sortByIncluded">
                                 <template #default="{ row }">
@@ -232,8 +246,8 @@ import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
 import { frequencyDataReady, resolveCardCount, resolveCubeCount, initFrequencyData } from '../util/CubeCobraFrequency';
 import { getCardStats, initCardStats } from '../util/CubeCobraCardStats';
-import { buildCubeInclusionRows, buildCubeSetProfile, compareInclusionRows, countInclusion, getCardFlagTags, getInclusionFilterOptions, getInclusionReason, getWordCountLabel } from '../util/CardDetail';
-import type { CubeInclusionRow, CubeSetProfile, InclusionStatus } from '../util/CardDetail';
+import { buildCubeInclusionRows, buildCubeSetProfile, compareInclusionRows, countInclusion, getCardFlagTags, getInclusionFilterOptions, getInclusionReason, getWordCountLabel, matchesInclusionFilter } from '../util/CardDetail';
+import type { CubeInclusionRow, CubeSetProfile, InclusionFilter } from '../util/CardDetail';
 
 initFrequencyData();
 initCardStats();
@@ -326,13 +340,13 @@ watch(activeCard, () => {
     showFront.value = true;
 });
 
-const inclusionFilter = ref<InclusionStatus | null>(null);
+const inclusionFilter = ref<InclusionFilter | null>(null);
 
 watch(() => props.oracleId, () => {
     inclusionFilter.value = null;
 });
 
-const toggleInclusionFilter = (value: InclusionStatus, event: MouseEvent) => {
+const toggleInclusionFilter = (value: InclusionFilter, event: MouseEvent) => {
     inclusionFilter.value = inclusionFilter.value === value ? null : value;
     // Element Plus focus styling mimics the selected state, so drop focus after a pointer click.
     if (event.detail > 0) (event.currentTarget as HTMLElement | null)?.blur();
@@ -351,11 +365,9 @@ const inclusionRows = computed(() => {
 
 const inclusionFilterOptions = computed(() => activeCard.value
     ? getInclusionFilterOptions(countInclusion(inclusionRows.value), activeCard.value)
-    : []);
+    : { inclusion: [], reasons: [] });
 
-const filteredInclusionRows = computed(() => inclusionFilter.value === null
-    ? inclusionRows.value
-    : inclusionRows.value.filter(row => row.status === inclusionFilter.value));
+const filteredInclusionRows = computed(() => inclusionRows.value.filter(row => matchesInclusionFilter(row.status, inclusionFilter.value)));
 
 const sortByIncluded = (a: CubeInclusionRow, b: CubeInclusionRow) => Number(a.status !== 'Yes') - Number(b.status !== 'Yes');
 const sortByName = (a: CubeInclusionRow, b: CubeInclusionRow) => castInensitiveSort(normalizeSortName(a.name), normalizeSortName(b.name));
@@ -656,7 +668,14 @@ const getGameTagColor = (game: string) => {
 }
 
 .inclusion-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
     margin-bottom: 8px;
+}
+
+.inclusion-filter-reasons {
+    margin-left: auto;
 }
 
 .inclusion-filter .el-button--default:hover {

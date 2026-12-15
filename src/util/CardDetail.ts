@@ -124,8 +124,10 @@ export const countInclusion = (rows: CubeInclusionRow[]): Record<InclusionStatus
     return counts;
 };
 
+export type InclusionFilter = 'Yes' | 'No' | 'HasSet' | 'NoSet' | 'PreSet';
+
 export interface InclusionFilterOption {
-    value: InclusionStatus;
+    value: InclusionFilter;
     label: string;
     count: number;
 }
@@ -133,14 +135,26 @@ export interface InclusionFilterOption {
 export const getInclusionFilterOptions = (
     counts: Record<InclusionStatus, number>,
     card: InclusionTarget,
-): InclusionFilterOption[] => {
-    const yes: InclusionFilterOption = { value: 'Yes', label: 'Yes', count: counts.Yes };
-    if (!card.setCode || !card.releaseDate) return [yes, { value: 'No', label: 'No', count: counts.No }];
-    const set = card.setCode.toUpperCase();
-    return [
-        yes,
-        { value: 'HasSet', label: `Has ${set}`, count: counts.HasSet },
-        { value: 'NoSet', label: `No ${set}`, count: counts.NoSet },
-        { value: 'PreSet', label: `Pre-${set}`, count: counts.PreSet },
+): { inclusion: InclusionFilterOption[]; reasons: InclusionFilterOption[] } => {
+    const notIncluded = counts.HasSet + counts.NoSet + counts.PreSet + counts.No;
+    const inclusion: InclusionFilterOption[] = [
+        { value: 'Yes', label: 'Yes', count: counts.Yes },
+        { value: 'No', label: 'No', count: notIncluded },
     ];
+    if (!card.setCode || !card.releaseDate) return { inclusion, reasons: [] };
+    const set = card.setCode.toUpperCase();
+    return {
+        inclusion,
+        reasons: [
+            { value: 'HasSet', label: `Has ${set}`, count: counts.HasSet },
+            { value: 'NoSet', label: `No ${set}`, count: counts.NoSet },
+            { value: 'PreSet', label: `Pre-${set}`, count: counts.PreSet },
+        ],
+    };
+};
+
+export const matchesInclusionFilter = (status: InclusionStatus, filter: InclusionFilter | null): boolean => {
+    if (filter === null) return true;
+    if (filter === 'No') return status !== 'Yes';
+    return status === filter;
 };
