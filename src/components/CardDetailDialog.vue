@@ -39,6 +39,28 @@
                         {{ flag }}
                     </el-tag>
                 </div>
+                <div v-if="displayRarity" class="card-dialog-subtitle">
+                    <el-tooltip
+                        :disabled="!rarityDowngraded"
+                        :content="'Originally ' + capitalizeFirstLetter(activeCard.rarity ?? '')"
+                        placement="bottom"
+                        :hide-after="50"
+                        :enterable="false"
+                    >
+                        <el-tag
+                            size="small"
+                            type="info"
+                            :class="{ 'custom-color-tag': getRarityColor(displayRarity) }"
+                            :color="getRarityColor(displayRarity)"
+                            disable-transitions
+                        >
+                            <span class="rarity-tag-content">
+                                <el-icon v-if="rarityDowngraded" aria-label="Downshifted from original rarity"><Bottom /></el-icon>
+                                {{ capitalizeFirstLetter(displayRarity) }}
+                            </span>
+                        </el-tag>
+                    </el-tooltip>
+                </div>
             </div>
         </template>
 
@@ -62,29 +84,6 @@
                     </div>
 
                     <div class="card-meta">
-                        <div class="inline-line">
-                            <span class="section-label">Rarity</span>
-                            <el-tag
-                                v-if="activeCard.rarity"
-                                size="small"
-                                type="info"
-                                :class="{ 'custom-color-tag': getRarityColor(activeCard.rarity) }"
-                                :color="getRarityColor(activeCard.rarity)"
-                                disable-transitions
-                            >{{ capitalizeFirstLetter(activeCard.rarity) }}</el-tag>
-                            <span v-else>&mdash;</span>
-                            <span v-if="activeCard.minRarity && activeCard.minRarity !== activeCard.rarity" class="cell-secondary min-rarity">
-                                min
-                                <el-tag
-                                    size="small"
-                                    type="info"
-                                    :class="{ 'custom-color-tag': getRarityColor(activeCard.minRarity) }"
-                                    :color="getRarityColor(activeCard.minRarity)"
-                                    disable-transitions
-                                >{{ capitalizeFirstLetter(activeCard.minRarity) }}</el-tag>
-                            </span>
-                        </div>
-
                         <div v-if="(activeCard.games ?? []).length > 0" class="inline-line">
                             <span class="section-label">Games</span>
                             <el-tag
@@ -210,7 +209,7 @@
 import { computed, inject, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useWindowSize } from '@vueuse/core';
-import { Link } from '@element-plus/icons-vue';
+import { Bottom, Link } from '@element-plus/icons-vue';
 import { capitalizeFirstLetter, getRarityColor, formatPrice, normalizeSortName, castInensitiveSort } from '../util/HelperFunctions';
 import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
@@ -374,6 +373,11 @@ const inclusionRates = computed(() => {
 });
 
 const flagTags = computed(() => activeCard.value ? getCardFlagTags(activeCard.value) : []);
+const displayRarity = computed(() => activeCard.value?.minRarity ?? activeCard.value?.rarity ?? null);
+const rarityDowngraded = computed(() => {
+    const card = activeCard.value;
+    return !!card?.minRarity && !!card.rarity && card.minRarity !== card.rarity;
+});
 const layoutTag = computed(() => activeCard.value ? getLayoutTag(activeCard.value) : null);
 const wordCountLabel = computed(() => activeCard.value ? getWordCountLabel(activeCard.value) : null);
 
@@ -596,10 +600,10 @@ const getGameTagColor = (game: string) => {
     color: var(--el-text-color-secondary);
 }
 
-.min-rarity {
+.rarity-tag-content {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
 }
 
 .inclusion-filter {
