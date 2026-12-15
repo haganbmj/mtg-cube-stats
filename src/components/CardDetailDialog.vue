@@ -129,9 +129,6 @@
                         <div v-if="wordCountLabel" class="word-count">{{ wordCountLabel }}</div>
                     </div>
 
-                    <div v-if="layoutTag" class="tag-list card-flag-tags">
-                        <el-tag size="small" class="custom-color-tag" :color="LAYOUT_TAG_COLOR" disable-transitions>{{ layoutTag }}</el-tag>
-                    </div>
                 </el-col>
 
                 <!-- Card Details Column -->
@@ -231,7 +228,7 @@ import { renderManaSymbols } from '../util/ManaSymbols';
 import { getScryfallCards } from '../util/CubeFunctions';
 import { frequencyDataReady, resolveCardCount, resolveCubeCount, initFrequencyData } from '../util/CubeCobraFrequency';
 import { getCardStats, initCardStats } from '../util/CubeCobraCardStats';
-import { buildCubeInclusionRows, countInclusion, getCardFlagTags, getLayoutTag, getWordCountLabel, INCLUSION_ORDER } from '../util/CardDetail';
+import { buildCubeInclusionRows, countInclusion, getCardFlagTags, getWordCountLabel, INCLUSION_ORDER } from '../util/CardDetail';
 import type { CubeInclusionRow, InclusionStatus } from '../util/CardDetail';
 
 initFrequencyData();
@@ -398,7 +395,6 @@ const rarityDowngraded = computed(() => {
     const card = activeCard.value;
     return !!card?.minRarity && !!card.rarity && card.minRarity !== card.rarity;
 });
-const layoutTag = computed(() => activeCard.value ? getLayoutTag(activeCard.value) : null);
 const wordCountLabel = computed(() => activeCard.value ? getWordCountLabel(activeCard.value) : null);
 
 const statStrip = computed(() => {
@@ -429,7 +425,6 @@ const FLAG_TAG_COLORS: Record<string, string> = {
     'Universes Beyond': '#a3306b',
     'Supplemental': '#94512a',
 };
-const LAYOUT_TAG_COLOR = '#2a6b6f';
 
 const getFlagTagColor = (flag: string) => FLAG_TAG_COLORS[flag];
 
@@ -543,10 +538,6 @@ const getGameTagColor = (game: string) => {
     margin-top: 6px;
     font-size: 0.75rem;
     color: var(--el-text-color-secondary);
-}
-
-.card-flag-tags {
-    margin-top: 12px;
 }
 
 .tag-list {

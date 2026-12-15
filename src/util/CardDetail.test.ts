@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCubeInclusionRows, countInclusion, getCardFlagTags, getLayoutTag, getWordCountLabel } from './CardDetail';
+import { buildCubeInclusionRows, countInclusion, getCardFlagTags, getWordCountLabel } from './CardDetail';
 
 describe('getCardFlagTags', () => {
     it('returns nothing for a plain card', () => {
@@ -9,17 +9,6 @@ describe('getCardFlagTags', () => {
     it('includes only Universes Beyond and Supplemental, ignoring Makes Tokens and layout', () => {
         const card = { isUniversesBeyond: true, isSupplementalProduct: true, makesTokens: true, layout: 'transform' };
         expect(getCardFlagTags(card)).toEqual(['Universes Beyond', 'Supplemental']);
-    });
-});
-
-describe('getLayoutTag', () => {
-    it('returns null for normal or missing layout', () => {
-        expect(getLayoutTag({ layout: 'normal' })).toBeNull();
-        expect(getLayoutTag({})).toBeNull();
-    });
-
-    it('capitalizes non-normal layouts', () => {
-        expect(getLayoutTag({ layout: 'transform' })).toBe('Transform');
     });
 });
 

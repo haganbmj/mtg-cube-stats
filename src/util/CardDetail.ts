@@ -1,5 +1,5 @@
 import type { Cube, CubeCard } from '../types';
-import { capitalizeFirstLetter, castInensitiveSort, isNotUpdatedSinceRelease, normalizeSortName } from './HelperFunctions';
+import { castInensitiveSort, isNotUpdatedSinceRelease, normalizeSortName } from './HelperFunctions';
 
 type FlagSource = Pick<CubeCard, 'isUniversesBeyond' | 'isSupplementalProduct'>;
 
@@ -8,10 +8,6 @@ export const getCardFlagTags = (card: FlagSource): string[] => {
     if (card.isUniversesBeyond) tags.push('Universes Beyond');
     if (card.isSupplementalProduct) tags.push('Supplemental');
     return tags;
-};
-
-export const getLayoutTag = (card: Pick<CubeCard, 'layout'>): string | null => {
-    return card.layout && card.layout !== 'normal' ? capitalizeFirstLetter(card.layout) : null;
 };
 
 type WordCountSource = Pick<CubeCard, 'oracleText' | 'oracleTextWordCount' | 'oracleTextWordCountMinusParen'>;
