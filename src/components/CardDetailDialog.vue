@@ -160,7 +160,7 @@
                         <div class="section-label">Cubes</div>
                         <el-radio-group v-model="inclusionFilter" size="small" class="inclusion-filter">
                             <el-radio-button v-for="opt in inclusionFilterOptions" :key="opt.value" :value="opt.value">
-                                {{ opt.value }} &bull; {{ opt.count }}
+                                {{ opt.value }} <span class="filter-bullet">&bull;</span> {{ opt.count }}
                             </el-radio-button>
                         </el-radio-group>
                         <el-table :data="filteredInclusionRows" max-height="400" size="small" row-key="key" class="inclusion-table">
@@ -644,6 +644,11 @@ const getGameTagColor = (game: string) => {
 
 .inclusion-filter {
     margin-bottom: 8px;
+}
+
+.filter-bullet {
+    font-weight: 300;
+    opacity: 0.45;
 }
 
 .oracle-text {
