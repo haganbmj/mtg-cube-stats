@@ -24,21 +24,23 @@
                         <el-tooltip
                             v-if="displayRarity"
                             :disabled="!rarityDowngraded"
-                            :content="'Originally ' + capitalizeFirstLetter(activeCard.rarity ?? '')"
+                            :content="'Downshifted from ' + capitalizeFirstLetter(activeCard.rarity ?? '')"
                             placement="bottom"
                             :hide-after="50"
                             :enterable="false"
                         >
-                            <span class="rarity-tag-content">
-                                <StatCmpIndicator v-if="rarityDowngraded" comparison="low" aria-label="Downshifted from original rarity" />
-                                <el-tag
-                                    size="small"
-                                    type="info"
-                                    :class="{ 'custom-color-tag': getRarityColor(displayRarity) }"
-                                    :color="getRarityColor(displayRarity)"
-                                    disable-transitions
-                                >{{ capitalizeFirstLetter(displayRarity) }}</el-tag>
-                            </span>
+                            <el-tag
+                                size="small"
+                                type="info"
+                                :class="{ 'custom-color-tag': getRarityColor(displayRarity) }"
+                                :color="getRarityColor(displayRarity)"
+                                disable-transitions
+                            >
+                                <span class="rarity-tag-content">
+                                    <span v-if="rarityDowngraded" class="rarity-downshift" aria-label="Downshifted">&#9660;</span>
+                                    {{ capitalizeFirstLetter(displayRarity) }}
+                                </span>
+                            </el-tag>
                         </el-tooltip>
                         <el-tag
                             v-for="flag in flagTags"
@@ -223,7 +225,6 @@ import { cubeCobraCubeUrl, scryfallCardUrl } from '../util/ExternalLinks';
 import type { Cube, CubeOverviewRow } from '../types';
 import { openCubeDetailDialogKey } from '../types/injectionKeys';
 import SetSymbol from './SetSymbol.vue';
-import StatCmpIndicator from './StatCmpIndicator.vue';
 
 const props = defineProps({
     visible: {
@@ -622,7 +623,12 @@ const getGameTagColor = (game: string) => {
 .rarity-tag-content {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: 3px;
+}
+
+.rarity-downshift {
+    font-size: 0.75em;
+    user-select: none;
 }
 
 .inclusion-filter {
