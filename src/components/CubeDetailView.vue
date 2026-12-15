@@ -5,7 +5,6 @@
             <div class="cube-detail-title-block">
                 <el-link :href="cubeCobraCubeUrl(activeCube)" target="_blank" type="default" underline="never">
                     <span class="cube-detail-name">{{ displayName(activeCube) }}</span>
-                    <el-icon class="el-icon--right"><Link /></el-icon>
                 </el-link>
                 <el-link :href="cubeCobraUserUrl(activeCube.ownerId)" target="_blank" underline="never">
                     <span class="cube-detail-owner">{{ activeCube.owner }}</span>
@@ -800,7 +799,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, inject, provide, toRef, type PropType, type Ref } from 'vue';
 import { useDateFormat, useWindowSize } from '@vueuse/core';
-import { Loading, Link, Refresh, Clock, InfoFilled, Delete, CircleCheck, CircleClose, BrushFilled, Hide, TopRight } from '@element-plus/icons-vue';
+import { Loading, Refresh, Clock, InfoFilled, Delete, CircleCheck, CircleClose, BrushFilled, Hide, TopRight } from '@element-plus/icons-vue';
 import { isSnapshot, displayName, externalCubeId, snapshotDateLabel } from '../util/Snapshots';
 import { cubeCobraCubeUrl, cubeCobraUserUrl, hedronCubeUrl, luckyPaperCubeMapUrl } from '../util/ExternalLinks';
 import { marked } from 'marked';
@@ -1440,17 +1439,20 @@ const totalUniqueTokenCount = computed(() => {
 
 .cube-detail-meta {
     display: flex;
-    flex-wrap: nowrap;
-    overflow: hidden;
-    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    gap: 6px 16px;
     font-size: 0.8rem;
     color: var(--el-text-color-secondary);
 }
 
 .cube-detail-meta-item {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
+    white-space: nowrap;
 }
 
 .cube-detail-meta-item strong {
