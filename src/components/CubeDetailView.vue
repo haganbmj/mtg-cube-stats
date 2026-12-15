@@ -1439,17 +1439,20 @@ const totalUniqueTokenCount = computed(() => {
 
 .cube-detail-meta {
     display: flex;
-    flex-wrap: nowrap;
-    overflow: hidden;
-    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    gap: 6px 16px;
     font-size: 0.8rem;
     color: var(--el-text-color-secondary);
 }
 
 .cube-detail-meta-item {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
+    white-space: nowrap;
 }
 
 .cube-detail-meta-item strong {
