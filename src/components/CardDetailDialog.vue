@@ -154,7 +154,7 @@
                     </div>
 
                     <div class="detail-section">
-                        <div class="section-label">Cubes</div>
+                        <div class="section-label">Cube Inclusions</div>
                         <div class="inclusion-filter">
                             <el-button-group v-if="inclusionFilterOptions.inclusion.length > 0">
                                 <el-button
