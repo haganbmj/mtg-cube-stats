@@ -164,7 +164,7 @@
                             </el-radio-button>
                         </el-radio-group>
                         <el-table :data="filteredInclusionRows" max-height="400" size="small" row-key="key" class="inclusion-table">
-                            <el-table-column prop="status" label="Included" width="95" sortable :sort-method="sortByStatus">
+                            <el-table-column prop="status" label="Incl." width="70" sortable :sort-method="sortByStatus">
                                 <template #default="{ row }">
                                     <el-tooltip
                                         v-if="row.status === 'Not Updated'"
