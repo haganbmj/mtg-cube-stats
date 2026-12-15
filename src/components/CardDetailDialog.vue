@@ -171,7 +171,7 @@
                                 </el-button-group>
                             </div>
                             <div v-if="inclusionFilterOptions.reasons.length > 0" class="inclusion-filter-group inclusion-filter-reasons">
-                                <div class="section-label">Reason</div>
+                                <div class="section-label">Exclusion Qualifier</div>
                                 <el-button-group>
                                     <el-button
                                         v-for="opt in inclusionFilterOptions.reasons"
@@ -199,7 +199,7 @@
                             </el-table-column>
                             <el-table-column v-if="!isMobile" prop="owner" label="Owner" min-width="110" sortable :sort-method="sortByOwner" />
                             <el-table-column v-if="!isMobile" prop="size" label="Cards" width="80" align="right" sortable />
-                            <el-table-column prop="newestRelease" label="Reason" :width="isMobile ? 110 : 120" sortable :sort-method="compareInclusionRows">
+                            <el-table-column prop="newestRelease" label="Qualifier" :width="isMobile ? 110 : 120" sortable :sort-method="compareInclusionRows">
                                 <template #default="{ row }">
                                     <el-tooltip
                                         v-if="getInclusionReason(row, activeCard.setCode)"
