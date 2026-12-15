@@ -154,32 +154,37 @@
                     </div>
 
                     <div class="detail-section">
-                        <div class="section-label">Cube Inclusions</div>
                         <div class="inclusion-filter">
-                            <el-button-group v-if="inclusionFilterOptions.inclusion.length > 0">
-                                <el-button
-                                    v-for="opt in inclusionFilterOptions.inclusion"
-                                    :key="opt.value"
-                                    size="small"
-                                    :type="inclusionFilter === opt.value ? 'primary' : 'default'"
-                                    :disabled="opt.count === 0 && inclusionFilter !== opt.value"
-                                    @click="toggleInclusionFilter(opt.value, $event)"
-                                >
-                                    {{ opt.label }}<span class="filter-count">{{ opt.count }}</span>
-                                </el-button>
-                            </el-button-group>
-                            <el-button-group v-if="inclusionFilterOptions.reasons.length > 0" class="inclusion-filter-reasons">
-                                <el-button
-                                    v-for="opt in inclusionFilterOptions.reasons"
-                                    :key="opt.value"
-                                    size="small"
-                                    :type="inclusionFilter === opt.value ? 'primary' : 'default'"
-                                    :disabled="opt.count === 0 && inclusionFilter !== opt.value"
-                                    @click="toggleInclusionFilter(opt.value, $event)"
-                                >
-                                    {{ opt.label }}<span class="filter-count">{{ opt.count }}</span>
-                                </el-button>
-                            </el-button-group>
+                            <div class="inclusion-filter-group">
+                                <div class="section-label">Cube Inclusions</div>
+                                <el-button-group>
+                                    <el-button
+                                        v-for="opt in inclusionFilterOptions.inclusion"
+                                        :key="opt.value"
+                                        size="small"
+                                        :type="inclusionFilter === opt.value ? 'primary' : 'default'"
+                                        :disabled="opt.count === 0 && inclusionFilter !== opt.value"
+                                        @click="toggleInclusionFilter(opt.value, $event)"
+                                    >
+                                        {{ opt.label }}<span class="filter-count">{{ opt.count }}</span>
+                                    </el-button>
+                                </el-button-group>
+                            </div>
+                            <div v-if="inclusionFilterOptions.reasons.length > 0" class="inclusion-filter-group inclusion-filter-reasons">
+                                <div class="section-label">Reason</div>
+                                <el-button-group>
+                                    <el-button
+                                        v-for="opt in inclusionFilterOptions.reasons"
+                                        :key="opt.value"
+                                        size="small"
+                                        :type="inclusionFilter === opt.value ? 'primary' : 'default'"
+                                        :disabled="opt.count === 0 && inclusionFilter !== opt.value"
+                                        @click="toggleInclusionFilter(opt.value, $event)"
+                                    >
+                                        {{ opt.label }}<span class="filter-count">{{ opt.count }}</span>
+                                    </el-button>
+                                </el-button-group>
+                            </div>
                         </div>
                         <el-table :data="filteredInclusionRows" max-height="400" size="small" row-key="key" class="inclusion-table">
                             <el-table-column prop="status" label="Incl." width="70" sortable :sort-method="sortByIncluded">
@@ -676,13 +681,25 @@ const getGameTagColor = (game: string) => {
     margin-bottom: 8px;
 }
 
+.inclusion-filter-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.inclusion-filter-group .section-label {
+    margin-bottom: 4px;
+}
+
 .inclusion-filter-reasons {
     margin-left: auto;
+    align-items: flex-end;
 }
 
 @media (max-width: 767px) {
     .inclusion-filter-reasons {
         margin-left: 0;
+        align-items: flex-start;
     }
 }
 
