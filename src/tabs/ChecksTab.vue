@@ -2,7 +2,7 @@
 import { ref, computed, inject } from 'vue';
 import type { Ref, ComputedRef } from 'vue';
 import { Delete } from '@element-plus/icons-vue';
-import type { ChecksState, CheckCollection, CheckResult } from '../types/checks';
+import type { ChecksState, CheckCollection, CheckResult, CubeResultRow } from '../types/checks';
 import type { Cube } from '../types/cube';
 import CheckConditionRow from '../components/CheckConditionRow.vue';
 import CheckSyntaxDialog from '../components/CheckSyntaxDialog.vue';
@@ -74,10 +74,16 @@ function updateLabel(index: number, value: string) {
   activeCollection.value.conditions[index].label = value || undefined;
 }
 
-function getCubeResultsForCondition(conditionId: string) {
+// Flatten to scalar fields: el-table deep-watches its data, so full cubes (with cards) make it very slow.
+function getCubeResultsForCondition(conditionId: string): CubeResultRow[] {
   return Object.entries(props.loadedCubes).map(([cubeId, cube]) => ({
     cubeId,
-    cubeName: cube.name,
+    id: cube.id,
+    baseCubeId: cube.baseCubeId,
+    snapshotDate: cube.snapshotDate,
+    name: cube.name,
+    owner: cube.owner,
+    size: cube.cards.length,
     result: checkResults.value.get(cubeId)?.get(conditionId),
   }));
 }

@@ -148,3 +148,8 @@ export function evaluateCheck(expression: CheckExpression, cards: CubeCard[], ct
     }
   }
 }
+
+export function checkResultSortValue(result: CheckResult | undefined): number {
+  if (!result) return -Infinity;
+  return result.expressionType === 'relative' ? result.lhsValue - result.rhsValue : result.lhsValue;
+}
