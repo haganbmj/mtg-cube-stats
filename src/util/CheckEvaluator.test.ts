@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evaluateCheck } from './CheckEvaluator';
+import { evaluateCheck, checkResultSortValue } from './CheckEvaluator';
 import { parseCheckExpression } from './CheckExpressionParser';
 import type { CountCheck, RelativeCheck, AggregateCheck } from '../types/checks';
 import type { CubeCard } from '../types/cube';
@@ -252,5 +252,22 @@ describe('CheckEvaluator', () => {
       expect(result.lhsValue).toBe(10);
       expect(result.passed).toBe(true);
     });
+  });
+});
+
+describe('checkResultSortValue', () => {
+  const base = { passed: true, rhsValue: 0, isPercentage: false };
+
+  it('uses lhs value for count and aggregate checks', () => {
+    expect(checkResultSortValue({ ...base, lhsValue: 12, expressionType: 'count' })).toBe(12);
+    expect(checkResultSortValue({ ...base, lhsValue: 2.5, expressionType: 'aggregate' })).toBe(2.5);
+  });
+
+  it('uses lhs minus rhs for relative checks', () => {
+    expect(checkResultSortValue({ ...base, lhsValue: 5, rhsValue: 7, expressionType: 'relative' })).toBe(-2);
+  });
+
+  it('sorts missing results below every value', () => {
+    expect(checkResultSortValue(undefined)).toBe(-Infinity);
   });
 });

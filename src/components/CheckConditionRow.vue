@@ -1,15 +1,23 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { useDebounceFn } from '@vueuse/core';
-import { ArrowDown, ArrowRight, Delete, CircleCheck, CircleClose } from '@element-plus/icons-vue';
-import type { CheckCondition, CheckResult } from '../types/checks';
+import { ref, computed, watch, inject } from 'vue';
+import { useDebounceFn, useWindowSize } from '@vueuse/core';
+import { ArrowDown, ArrowRight, Delete } from '@element-plus/icons-vue';
+import type { CheckCondition, CheckResult, CubeResultRow } from '../types/checks';
 import { parseCheckExpression } from '../util/CheckExpressionParser';
+import { checkResultSortValue } from '../util/CheckEvaluator';
 import { normalizeSortName, castInensitiveSort } from '../util/HelperFunctions';
+import { displayName } from '../util/Snapshots';
+import { cubeCobraCubeUrl } from '../util/ExternalLinks';
+import { openCubeDetailDialogKey } from '../types/injectionKeys';
 
 const props = defineProps<{
   condition: CheckCondition;
-  cubeResults: Array<{ cubeId: string; cubeName: string; result: CheckResult | undefined }>;
+  cubeResults: CubeResultRow[];
 }>();
+
+const openCubeDetailDialog = inject(openCubeDetailDialogKey, () => {});
+const { width: windowWidth } = useWindowSize();
+const isMobile = computed(() => windowWidth.value <= 760);
 
 const emit = defineEmits<{
   (e: 'update:expression', value: string): void;
@@ -54,14 +62,22 @@ const totalCount = computed(() => {
   return props.cubeResults.length;
 });
 
+const statusRank = (row: CubeResultRow) => (row.result ? (row.result.passed ? 0 : 1) : 2);
+const sortByName = (a: CubeResultRow, b: CubeResultRow) => castInensitiveSort(normalizeSortName(a.name), normalizeSortName(b.name));
+const sortByStatus = (a: CubeResultRow, b: CubeResultRow) => statusRank(a) - statusRank(b);
+const sortByOwner = (a: CubeResultRow, b: CubeResultRow) => castInensitiveSort(a.owner ?? '', b.owner ?? '');
+const sortBySize = (a: CubeResultRow, b: CubeResultRow) => a.size - b.size;
+const sortByValue = (a: CubeResultRow, b: CubeResultRow) => checkResultSortValue(a.result) - checkResultSortValue(b.result);
+
 const sortedCubeResults = computed(() => {
-  return [...props.cubeResults].sort((a, b) => {
-    const aPassed = a.result?.passed ? 0 : 1;
-    const bPassed = b.result?.passed ? 0 : 1;
-    if (aPassed !== bPassed) return aPassed - bPassed;
-    return castInensitiveSort(normalizeSortName(a.cubeName), normalizeSortName(b.cubeName));
-  });
+  return [...props.cubeResults].sort((a, b) => sortByStatus(a, b) || sortByName(a, b));
 });
+
+function formatValue(result: CheckResult): string {
+  if (result.expressionType === 'relative') return `${result.lhsValue} vs ${result.rhsValue}`;
+  const digits = result.expressionType === 'aggregate' ? 2 : result.isPercentage ? 1 : 0;
+  return `${result.lhsValue.toFixed(digits)}${result.isPercentage ? '%' : ''}`;
+}
 </script>
 
 <template>
@@ -98,27 +114,35 @@ const sortedCubeResults = computed(() => {
         <div v-if="parseError" class="parse-error">
             {{ parseError }}
         </div>
-        <div v-if="expanded" class="cube-results-list">
-            <div
-                v-for="item in sortedCubeResults"
-                :key="item.cubeId"
-                class="cube-result-item"
-            >
-                <el-icon :size="16" :class="item.result?.passed ? 'pass' : 'fail'">
-                    <CircleCheck v-if="item.result?.passed" />
-                    <CircleClose v-else-if="item.result" />
-                </el-icon>
-                <span class="cube-name">{{ item.cubeName }}</span>
-                <span v-if="item.result" class="result-value">
-                    <template v-if="item.result.expressionType === 'relative'">
-                        {{ item.result.lhsValue }} vs {{ item.result.rhsValue }}
-                    </template>
-                    <template v-else>
-                        {{ item.result.lhsValue.toFixed(item.result.expressionType === 'aggregate' ? 2 : item.result.isPercentage ? 1 : 0) }}{{ item.result.isPercentage ? '%' : '' }}
-                    </template>
-                </span>
-            </div>
-        </div>
+        <el-table
+            v-if="expanded"
+            :data="sortedCubeResults"
+            max-height="400"
+            size="small"
+            row-key="cubeId"
+            class="cube-results-table"
+        >
+            <el-table-column label="Pass" width="70" sortable :sort-method="sortByStatus">
+                <template #default="{ row }">
+                    <el-tag v-if="row.result" size="small" :type="row.result.passed ? 'success' : 'danger'" disable-transitions>{{ row.result.passed ? 'Pass' : 'Fail' }}</el-tag>
+                    <span v-else class="no-result">&mdash;</span>
+                </template>
+            </el-table-column>
+            <el-table-column label="Cube" :min-width="isMobile ? 120 : 180" sortable :sort-method="sortByName">
+                <template #default="{ row }">
+                    <el-link :href="cubeCobraCubeUrl(row)" target="_blank" @click.prevent="openCubeDetailDialog(row.cubeId)">{{ displayName(row) }}</el-link>
+                </template>
+            </el-table-column>
+            <el-table-column v-if="!isMobile" prop="owner" label="Owner" min-width="110" sortable :sort-method="sortByOwner" />
+            <el-table-column v-if="!isMobile" label="Cards" width="80" align="right" sortable :sort-method="sortBySize">
+                <template #default="{ row }">{{ row.size }}</template>
+            </el-table-column>
+            <el-table-column label="Value" :width="isMobile ? 90 : 110" align="right" sortable :sort-method="sortByValue">
+                <template #default="{ row }">
+                    <span v-if="row.result" class="result-value">{{ formatValue(row.result) }}</span>
+                </template>
+            </el-table-column>
+        </el-table>
     </div>
 </template>
 
@@ -184,28 +208,9 @@ const sortedCubeResults = computed(() => {
     padding-left: 12px;
 }
 
-.cube-results-list {
+.cube-results-table {
     margin-top: 8px;
-    padding: 8px 12px;
-    max-height: 240px;
-    overflow-y: auto;
-    background: var(--el-fill-color-lighter);
-    border-radius: 4px;
-    display: grid;
-    grid-template-columns: 16px auto auto 1fr;
-    column-gap: 8px;
-    row-gap: 4px;
-    align-items: center;
 }
-.cube-result-item {
-    display: grid;
-    grid-template-columns: subgrid;
-    grid-column: 1 / -1;
-    align-items: center;
-    font-size: 14px;
-}
-.cube-result-item .pass { color: var(--el-color-success); }
-.cube-result-item .fail { color: var(--el-color-danger); }
-.cube-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.result-value { color: var(--el-text-color-secondary); font-variant-numeric: tabular-nums; text-align: center; padding-left: 8px; }
+.no-result { color: var(--el-text-color-placeholder); }
+.result-value { font-variant-numeric: tabular-nums; }
 </style>

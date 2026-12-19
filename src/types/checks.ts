@@ -65,3 +65,14 @@ export interface CheckResult {
   isPercentage: boolean;
   expressionType: CheckExpression['type'];
 }
+
+export interface CubeResultRow {
+  cubeId: string;
+  id: string;
+  baseCubeId?: string;
+  snapshotDate?: number;
+  name: string;
+  owner?: string;
+  size: number;
+  result: CheckResult | undefined;
+}
